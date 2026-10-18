@@ -1,0 +1,55 @@
+import React from 'react';
+
+interface HeaderProps {
+  onOpenAdmin?: () => void;
+  brandName?: string;
+  isBlinkOn?: boolean;
+}
+
+export const Header: React.FC<HeaderProps> = ({ brandName = 'Moghith B K' }) => {
+  return (
+    <header className="sticky top-0 z-50 bg-[#f5f4f1]/85 backdrop-blur-md border-b border-[rgba(22,20,17,0.12)] shadow-[0_8px_30px_-18px_rgba(22,20,17,0.25)]">
+      <div className="max-w-[1080px] mx-auto px-6 h-[66px] flex items-center justify-between">
+        <a
+          href="#top"
+          className="font-display text-2xl text-[var(--ink)] tracking-tight hover:opacity-90 transition-opacity"
+        >
+          {brandName}
+        </a>
+
+        <nav className="flex items-center gap-6">
+          <div className="hidden md:flex items-center gap-6 text-[0.88rem] font-semibold text-[var(--ink-dim)]">
+            <a href="#about" className="hover:text-[var(--ink)] transition-colors">
+              About
+            </a>
+            <a href="#experience" className="hover:text-[var(--ink)] transition-colors">
+              Experience
+            </a>
+            <a href="#projects" className="hover:text-[var(--ink)] transition-colors">
+              Projects
+            </a>
+            <a href="#certificates" className="hover:text-[var(--ink)] transition-colors">
+              Certificates
+            </a>
+            <a href="#contact" className="hover:text-[var(--ink)] transition-colors">
+              Contact
+            </a>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <a
+              href="#contact"
+              className="text-xs sm:text-sm font-semibold text-white px-4 py-2 rounded-full transition-transform hover:-translate-y-0.5"
+              style={{
+                background: 'linear-gradient(180deg, #35322d, #141210 65%)',
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 3px rgba(20,18,16,0.22)'
+              }}
+            >
+              Get in touch
+            </a>
+          </div>
+        </nav>
+      </div>
+    </header>
+  );
+};

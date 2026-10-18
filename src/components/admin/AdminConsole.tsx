@@ -1,0 +1,1950 @@
+import React, { useState } from 'react';
+import {
+  ExternalLink,
+  LogOut,
+  Plus,
+  Pencil,
+  Trash2,
+  Upload,
+  Database,
+  Download,
+  CheckCircle2,
+  AlertTriangle,
+  Sparkles
+} from 'lucide-react';
+import {
+  PortfolioData,
+  Profile,
+  Experience,
+  Education,
+  Project,
+  Certificate,
+  SocialLink,
+  SupabaseConfig
+} from '../../types/portfolio';
+import { processImageFile, generateId } from '../../utils/image';
+import {
+  persistItem,
+  saveCredentials,
+  getSavedCredentials,
+  ADMIN_PW,
+  SESSION_KEY
+} from '../../services/supabase';
+import { Modal } from '../common/Modal';
+
+interface AdminConsoleProps {
+  data: PortfolioData;
+  isConnected: boolean;
+  onDataChange: (updated: PortfolioData) => void;
+  onBackToSite: () => void;
+  onLogout: () => void;
+  onToast: (msg: string) => void;
+  onTestConnection: () => Promise<boolean>;
+}
+
+type TabType = 'profile' | 'experience' | 'education' | 'projects' | 'certificates' | 'contact' | 'supabase';
+
+export const AdminConsole: React.FC<AdminConsoleProps> = ({
+  data,
+  isConnected,
+  onDataChange,
+  onBackToSite,
+  onLogout,
+  onToast,
+  onTestConnection
+}) => {
+  const [activeTab, setActiveTab] = useState<TabType>('profile');
+
+  // Form states
+  const [profileForm, setProfileForm] = useState<Profile>({ ...data.profile });
+  const [contactForm, setContactForm] = useState({
+    email: data.contact.email,
+    phone: data.contact.phone,
+    location: data.contact.location,
+    sub: data.contact.sub,
+    socials: [...data.contact.socials]
+  });
+
+  const [supabaseForm, setSupabaseForm] = useState<SupabaseConfig>(getSavedCredentials());
+
+  // Modal states
+  const [expModalOpen, setExpModalOpen] = useState(false);
+  const [editingExp, setEditingExp] = useState<Experience | null>(null);
+
+  const [eduModalOpen, setEduModalOpen] = useState(false);
+  const [editingEdu, setEditingEdu] = useState<Education | null>(null);
+
+  const [projModalOpen, setProjModalOpen] = useState(false);
+  const [editingProj, setEditingProj] = useState<Project | null>(null);
+
+  const [certModalOpen, setCertModalOpen] = useState(false);
+  const [editingCert, setEditingCert] = useState<Certificate | null>(null);
+
+  // Profile Save
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    onToast('Saving profile to Supabase...');
+    const updated = {
+      ...data,
+      profile: { ...profileForm }
+    };
+    onDataChange(updated);
+    const res = await persistItem('profiles', profileForm);
+    if (res.ok) {
+      onToast('Profile saved & synced ✓');
+    } else {
+      onToast(`Saved locally. Supabase error: ${res.error}`);
+    }
+  };
+
+  // Profile Image Upload
+  const handleProfilePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    onToast('Processing profile photo...');
+    processImageFile(file, (dataUrl) => {
+      setProfileForm((prev) => ({ ...prev, photo: dataUrl }));
+      onToast('Photo ready for saving ✓');
+    });
+  };
+
+  // Experience Save
+  const handleSaveExperience = async (exp: Experience) => {
+    let updatedList: Experience[];
+    if (editingExp) {
+      updatedList = data.experience.map((x) => (x.id === exp.id ? exp : x));
+    } else {
+      updatedList = [exp, ...data.experience];
+    }
+    const nextData = { ...data, experience: updatedList };
+    onDataChange(nextData);
+    setExpModalOpen(false);
+    setEditingExp(null);
+
+    onToast('Saving experience...');
+    const res = await persistItem('experiences', exp);
+    if (res.ok) {
+      onToast('Experience saved ✓');
+    } else {
+      onToast(`Saved locally. Supabase error: ${res.error}`);
+    }
+  };
+
+  const handleDeleteExperience = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this experience entry?')) return;
+    const nextList = data.experience.filter((x) => x.id !== id);
+    onDataChange({ ...data, experience: nextList });
+    onToast('Deleting experience...');
+    await persistItem('experiences', id, 'delete');
+    onToast('Experience deleted');
+  };
+
+  // Education Save
+  const handleSaveEducation = async (edu: Education) => {
+    let updatedList: Education[];
+    if (editingEdu) {
+      updatedList = data.education.map((x) => (x.id === edu.id ? edu : x));
+    } else {
+      updatedList = [edu, ...data.education];
+    }
+    const nextData = { ...data, education: updatedList };
+    onDataChange(nextData);
+    setEduModalOpen(false);
+    setEditingEdu(null);
+
+    onToast('Saving education...');
+    const res = await persistItem('educations', edu);
+    if (res.ok) {
+      onToast('Education saved ✓');
+    } else {
+      onToast(`Saved locally. Supabase error: ${res.error}`);
+    }
+  };
+
+  const handleDeleteEducation = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this education entry?')) return;
+    const nextList = data.education.filter((x) => x.id !== id);
+    onDataChange({ ...data, education: nextList });
+    onToast('Deleting education...');
+    await persistItem('educations', id, 'delete');
+    onToast('Education deleted');
+  };
+
+  // Projects Save
+  const handleSaveProject = async (proj: Project) => {
+    let updatedList: Project[];
+    if (editingProj) {
+      updatedList = data.projects.map((x) => (x.id === proj.id ? proj : x));
+    } else {
+      updatedList = [proj, ...data.projects];
+    }
+    const nextData = { ...data, projects: updatedList };
+    onDataChange(nextData);
+    setProjModalOpen(false);
+    setEditingProj(null);
+
+    onToast('Saving project...');
+    const res = await persistItem('projects', proj);
+    if (res.ok) {
+      onToast('Project saved ✓');
+    } else {
+      onToast(`Saved locally. Supabase error: ${res.error}`);
+    }
+  };
+
+  const handleDeleteProject = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this project?')) return;
+    const nextList = data.projects.filter((x) => x.id !== id);
+    onDataChange({ ...data, projects: nextList });
+    onToast('Deleting project...');
+    await persistItem('projects', id, 'delete');
+    onToast('Project deleted');
+  };
+
+  // Certificates Save
+  const handleSaveCertificate = async (cert: Certificate) => {
+    let updatedList: Certificate[];
+    if (editingCert) {
+      updatedList = data.certificates.map((x) => (x.id === cert.id ? cert : x));
+    } else {
+      updatedList = [cert, ...data.certificates];
+    }
+    const nextData = { ...data, certificates: updatedList };
+    onDataChange(nextData);
+    setCertModalOpen(false);
+    setEditingCert(null);
+
+    onToast('Saving certificate...');
+    const res = await persistItem('certificates', cert);
+    if (res.ok) {
+      onToast('Certificate saved ✓');
+    } else {
+      onToast(`Saved locally. Supabase error: ${res.error}`);
+    }
+  };
+
+  const handleDeleteCertificate = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this certificate?')) return;
+    const nextList = data.certificates.filter((x) => x.id !== id);
+    onDataChange({ ...data, certificates: nextList });
+    onToast('Deleting certificate...');
+    await persistItem('certificates', id, 'delete');
+    onToast('Certificate deleted');
+  };
+
+  // Contact Save
+  const handleSaveContact = async (e: React.FormEvent) => {
+    e.preventDefault();
+    onToast('Saving contact info...');
+    const updatedContact = {
+      ...data.contact,
+      email: contactForm.email,
+      phone: contactForm.phone,
+      location: contactForm.location,
+      sub: contactForm.sub,
+      socials: contactForm.socials
+    };
+    onDataChange({ ...data, contact: updatedContact });
+    const res = await persistItem('contacts', updatedContact);
+    if (res.ok) {
+      onToast('Contact details saved ✓');
+    } else {
+      onToast(`Saved locally. Supabase error: ${res.error}`);
+    }
+  };
+
+  // Social Links management
+  const handleAddSocial = () => {
+    setContactForm((prev) => ({
+      ...prev,
+      socials: [...prev.socials, { label: '', url: '' }]
+    }));
+  };
+
+  const handleUpdateSocial = (index: number, field: 'label' | 'url', val: string) => {
+    setContactForm((prev) => {
+      const copy = [...prev.socials];
+      copy[index] = { ...copy[index], [field]: val };
+      return { ...prev, socials: copy };
+    });
+  };
+
+  const handleRemoveSocial = (index: number) => {
+    setContactForm((prev) => ({
+      ...prev,
+      socials: prev.socials.filter((_, i) => i !== index)
+    }));
+  };
+
+  // Supabase Save
+  const handleSaveSupabaseConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    onToast('Testing Supabase connection...');
+    saveCredentials(supabaseForm);
+    const ok = await onTestConnection();
+    if (ok) {
+      onToast('Connected & synced with Supabase ✓');
+    } else {
+      onToast('Connection failed. Please check URL and Key.');
+    }
+  };
+
+  // Export JSON Backup
+  const handleExportBackup = () => {
+    const jsonStr = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `portfolio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onToast('Backup JSON downloaded ✓');
+  };
+
+  // Import JSON Backup
+  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target?.result as string);
+        if (parsed && parsed.profile) {
+          onDataChange(parsed);
+          setProfileForm({ ...parsed.profile });
+          setContactForm({
+            email: parsed.contact.email,
+            phone: parsed.contact.phone,
+            location: parsed.contact.location,
+            sub: parsed.contact.sub,
+            socials: [...(parsed.contact.socials || [])]
+          });
+          onToast('Backup loaded locally. Save tabs to sync with Supabase.');
+        } else {
+          onToast('Invalid backup file structure.');
+        }
+      } catch {
+        onToast('Failed to parse JSON backup file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f5f4f1] text-[var(--ink)]">
+      {/* Admin Top Bar */}
+      <header className="sticky top-0 z-50 bg-[#1e1c19] text-white shadow-md">
+        <div className="max-w-[1080px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="font-display text-xl sm:text-2xl tracking-tight">
+              <em className="italic text-[#fdba74]">M</em>oghith B K Admin
+            </span>
+
+            {/* Supabase status badge */}
+            <span
+              className={`font-mono text-[0.68rem] tracking-wider uppercase px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 ${
+                isConnected
+                  ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                  : 'bg-rose-950 text-rose-300 border border-rose-800'
+              }`}
+            >
+              {isConnected ? (
+                <>
+                  <CheckCircle2 size={12} />
+                  Supabase Connected
+                </>
+              ) : (
+                <>
+                  <AlertTriangle size={12} />
+                  Supabase Disconnected
+                </>
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onBackToSite}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-white/20 text-white hover:bg-white/10 transition-colors"
+            >
+              <ExternalLink size={13} />
+              <span className="hidden sm:inline">View Public Site</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-red-600/20 text-red-300 border border-red-500/30 hover:bg-red-600/30 transition-colors"
+            >
+              <LogOut size={13} />
+              <span className="hidden sm:inline">Log Out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Admin Tab Navigation */}
+      <nav className="sticky top-16 z-40 bg-white border-b border-[var(--border)] overflow-x-auto">
+        <div className="max-w-[1080px] mx-auto px-6 flex items-center gap-1">
+          {[
+            { id: 'profile', label: 'Profile' },
+            { id: 'experience', label: 'Experience', count: data.experience.length },
+            { id: 'education', label: 'Education', count: data.education.length },
+            { id: 'projects', label: 'Projects', count: data.projects.length },
+            { id: 'certificates', label: 'Certificates', count: data.certificates.length },
+            { id: 'contact', label: 'Contact & Socials' },
+            { id: 'supabase', label: 'Database & Backup' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as TabType)}
+              className={`flex-shrink-0 px-4 py-3.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${
+                activeTab === tab.id
+                  ? 'border-[var(--accent)] text-[var(--accent)]'
+                  : 'border-transparent text-[var(--ink-dim)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {typeof tab.count === 'number' && (
+                <span className="font-mono text-[0.68rem] px-2 py-0.5 rounded-full bg-[#edecE8] text-[var(--ink-dim)]">
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* Admin Content Area */}
+      <main className="max-w-[980px] mx-auto px-6 py-10 pb-24">
+        {/* ================= 1. PROFILE TAB ================= */}
+        {activeTab === 'profile' && (
+          <div className="space-y-6">
+            <div className="bg-white border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-sm">
+              <h2 className="font-display text-2xl text-[var(--ink)] mb-1">
+                Profile & Bio Settings
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--ink-dim)] mb-6">
+                Update your personal info, role headline, skills, resume URL, and profile image.
+              </p>
+
+              <form onSubmit={handleSaveProfile} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.name}
+                      onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                      required
+                      className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                      Role / Headline
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.role}
+                      onChange={(e) => setProfileForm({ ...profileForm, role: e.target.value })}
+                      required
+                      className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                    Tagline
+                  </label>
+                  <input
+                    type="text"
+                    value={profileForm.tagline}
+                    onChange={(e) => setProfileForm({ ...profileForm, tagline: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                    Bio (supports multi-line paragraphs)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={profileForm.bio}
+                    onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none resize-y"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                      Location
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.location}
+                      onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                      Resume / CV Link (URL)
+                    </label>
+                    <input
+                      type="url"
+                      value={profileForm.resume}
+                      onChange={(e) => setProfileForm({ ...profileForm, resume: e.target.value })}
+                      placeholder="https://..."
+                      className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                    Skills (comma separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={
+                      Array.isArray(profileForm.skills)
+                        ? profileForm.skills.join(', ')
+                        : (profileForm.skills || '')
+                    }
+                    onChange={(e) =>
+                      setProfileForm({
+                        ...profileForm,
+                        skills: e.target.value
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean)
+                      })
+                    }
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
+                  />
+                </div>
+
+                {/* Profile Photo Upload */}
+                <div className="p-4 sm:p-5 rounded-xl bg-[#edecE8]/60 border border-[var(--border)] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
+                      Profile Avatar Photo
+                    </label>
+                    {profileForm.photo && (
+                      <button
+                        type="button"
+                        onClick={() => setProfileForm({ ...profileForm, photo: '' })}
+                        className="text-xs text-red-600 hover:underline"
+                      >
+                        Remove Photo
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center gap-5">
+                    {profileForm.photo ? (
+                      <img
+                        src={profileForm.photo}
+                        alt="Preview"
+                        className="w-24 h-24 rounded-2xl object-cover border-2 border-white shadow-md flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="w-24 h-24 rounded-2xl bg-neutral-200 border-2 border-dashed border-neutral-400 flex items-center justify-center text-xs text-neutral-500 flex-shrink-0">
+                        No photo
+                      </div>
+                    )}
+
+                    <div className="flex-1 w-full space-y-2">
+                      <div className="flex items-center gap-2">
+                        <label className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-white border border-[var(--border)] text-[var(--ink)] hover:bg-neutral-50 cursor-pointer shadow-sm">
+                          <Upload size={14} />
+                          Upload Image File
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleProfilePhotoUpload}
+                            className="hidden"
+                          />
+                        </label>
+                        <span className="text-xs text-[var(--ink-faint)]">
+                          Auto-compressed for web speed
+                        </span>
+                      </div>
+
+                      <input
+                        type="text"
+                        value={profileForm.photo}
+                        onChange={(e) => setProfileForm({ ...profileForm, photo: e.target.value })}
+                        placeholder="Or paste direct image URL (https://...)"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--border)] text-xs bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Visual Effects Switches */}
+                <div className="p-4 sm:p-5 rounded-xl bg-[#edecE8]/60 border border-[var(--border)] space-y-2.5">
+                  <div className="font-mono text-xs uppercase tracking-wider font-semibold text-[var(--ink)] flex items-center gap-1.5">
+                    <Sparkles size={14} className="text-[var(--accent)]" />
+                    Interactive Animation Toggles
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                    <label className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={profileForm.effects?.typewriter ?? true}
+                        onChange={(e) =>
+                          setProfileForm({
+                            ...profileForm,
+                            effects: { ...profileForm.effects, typewriter: e.target.checked }
+                          })
+                        }
+                        className="rounded text-[var(--accent)] focus:ring-0 w-4 h-4"
+                      />
+                      Typewriter role title
+                    </label>
+
+                    <label className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={profileForm.effects?.slides ?? true}
+                        onChange={(e) =>
+                          setProfileForm({
+                            ...profileForm,
+                            effects: { ...profileForm.effects, slides: e.target.checked }
+                          })
+                        }
+                        className="rounded text-[var(--accent)] focus:ring-0 w-4 h-4"
+                      />
+                      Entrance transitions
+                    </label>
+
+                    <label className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={profileForm.effects?.blink ?? true}
+                        onChange={(e) =>
+                          setProfileForm({
+                            ...profileForm,
+                            effects: { ...profileForm.effects, blink: e.target.checked }
+                          })
+                        }
+                        className="rounded text-[var(--accent)] focus:ring-0 w-4 h-4"
+                      />
+                      Blinking status dots
+                    </label>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 rounded-full text-sm font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+                  >
+                    Save Profile Changes
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ================= 2. EXPERIENCE TAB ================= */}
+        {activeTab === 'experience' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <h2 className="font-display text-2xl text-[var(--ink)]">Experience Management</h2>
+                <p className="text-xs sm:text-sm text-[var(--ink-dim)]">
+                  Add, edit, or delete internships and professional work positions.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingExp(null);
+                  setExpModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+              >
+                <Plus size={15} />
+                Add Experience
+              </button>
+            </div>
+
+            <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
+              {data.experience.length === 0 ? (
+                <div className="p-8 text-center text-sm text-[var(--ink-faint)]">
+                  No experience entries yet. Click "Add Experience" to add one.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
+                        <th className="px-5 py-3">Role / Period</th>
+                        <th className="px-5 py-3">Organisation & Type</th>
+                        <th className="px-5 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)]">
+                      {data.experience.map((exp) => (
+                        <tr key={exp.id} className="hover:bg-[#faf9f7] transition-colors">
+                          <td className="px-5 py-3.5">
+                            <div className="font-bold text-[var(--ink)]">{exp.role}</div>
+                            <div className="text-xs text-[var(--ink-faint)] font-mono">
+                              {exp.period}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <div className="text-[var(--ink-dim)] font-medium">{exp.org}</div>
+                            {exp.type && (
+                              <span className="font-mono text-[0.64rem] uppercase px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-deep)] font-semibold">
+                                {exp.type}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingExp(exp);
+                                  setExpModalOpen(true);
+                                }}
+                                className="p-1.5 text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-100 rounded-full transition-colors"
+                                title="Edit"
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteExperience(exp.id)}
+                                className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors"
+                                title="Delete"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================= 3. EDUCATION TAB ================= */}
+        {activeTab === 'education' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <h2 className="font-display text-2xl text-[var(--ink)]">Education Management</h2>
+                <p className="text-xs sm:text-sm text-[var(--ink-dim)]">
+                  Add, edit, or delete degrees, colleges, and academic certifications.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingEdu(null);
+                  setEduModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+              >
+                <Plus size={15} />
+                Add Education
+              </button>
+            </div>
+
+            <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
+              {data.education.length === 0 ? (
+                <div className="p-8 text-center text-sm text-[var(--ink-faint)]">
+                  No education entries yet. Click "Add Education" to add one.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
+                        <th className="px-5 py-3">Degree / Period</th>
+                        <th className="px-5 py-3">Institution & Grade</th>
+                        <th className="px-5 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)]">
+                      {data.education.map((edu) => (
+                        <tr key={edu.id} className="hover:bg-[#faf9f7] transition-colors">
+                          <td className="px-5 py-3.5">
+                            <div className="font-bold text-[var(--ink)]">{edu.degree}</div>
+                            <div className="text-xs text-[var(--ink-faint)] font-mono">
+                              {edu.period}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <div className="text-[var(--ink-dim)] font-medium">
+                              {edu.institution}
+                            </div>
+                            {edu.grade && (
+                              <span className="font-mono text-[0.64rem] uppercase px-2 py-0.5 rounded-full bg-[#e7e7e5] text-[#5c5954] font-semibold">
+                                {edu.grade}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingEdu(edu);
+                                  setEduModalOpen(true);
+                                }}
+                                className="p-1.5 text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-100 rounded-full transition-colors"
+                                title="Edit"
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteEducation(edu.id)}
+                                className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors"
+                                title="Delete"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================= 4. PROJECTS TAB ================= */}
+        {activeTab === 'projects' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <h2 className="font-display text-2xl text-[var(--ink)]">Projects Management</h2>
+                <p className="text-xs sm:text-sm text-[var(--ink-dim)]">
+                  Add, edit, or delete showcased applications with thumbnails and repo links.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingProj(null);
+                  setProjModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+              >
+                <Plus size={15} />
+                Add Project
+              </button>
+            </div>
+
+            <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
+              {data.projects.length === 0 ? (
+                <div className="p-8 text-center text-sm text-[var(--ink-faint)]">
+                  No projects added yet. Click "Add Project" to add one.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
+                        <th className="px-5 py-3">Project Title</th>
+                        <th className="px-5 py-3">Technologies</th>
+                        <th className="px-5 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)]">
+                      {data.projects.map((proj) => (
+                        <tr key={proj.id} className="hover:bg-[#faf9f7] transition-colors">
+                          <td className="px-5 py-3.5">
+                            <div className="font-bold text-[var(--ink)] flex items-center gap-2">
+                              {proj.image && (
+                                <img
+                                  src={proj.image}
+                                  alt=""
+                                  className="w-7 h-7 rounded-md object-cover border border-black/10"
+                                />
+                              )}
+                              <span>{proj.title}</span>
+                            </div>
+                            <div className="text-xs text-[var(--ink-dim)] line-clamp-1 max-w-sm mt-0.5">
+                              {proj.description}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <div className="flex flex-wrap gap-1 max-w-xs">
+                              {(proj.tech || []).map((t, idx) => (
+                                <span
+                                  key={idx}
+                                  className="font-mono text-[0.65rem] px-2 py-0.5 rounded bg-[#e7e7e5] text-[#5c5954]"
+                                >
+                                  {t}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingProj(proj);
+                                  setProjModalOpen(true);
+                                }}
+                                className="p-1.5 text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-100 rounded-full transition-colors"
+                                title="Edit"
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteProject(proj.id)}
+                                className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors"
+                                title="Delete"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================= 5. CERTIFICATES TAB ================= */}
+        {activeTab === 'certificates' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <h2 className="font-display text-2xl text-[var(--ink)]">
+                  Certificates Management
+                </h2>
+                <p className="text-xs sm:text-sm text-[var(--ink-dim)]">
+                  Add, edit, or delete credentials and licenses with verification links.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingCert(null);
+                  setCertModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+              >
+                <Plus size={15} />
+                Add Certificate
+              </button>
+            </div>
+
+            <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
+              {data.certificates.length === 0 ? (
+                <div className="p-8 text-center text-sm text-[var(--ink-faint)]">
+                  No certificates added yet. Click "Add Certificate" to add one.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
+                        <th className="px-5 py-3">Certificate Title</th>
+                        <th className="px-5 py-3">Issuer & Date</th>
+                        <th className="px-5 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)]">
+                      {data.certificates.map((cert) => (
+                        <tr key={cert.id} className="hover:bg-[#faf9f7] transition-colors">
+                          <td className="px-5 py-3.5">
+                            <div className="font-bold text-[var(--ink)] flex items-center gap-2">
+                              {cert.image && (
+                                <img
+                                  src={cert.image}
+                                  alt=""
+                                  className="w-7 h-7 rounded-md object-cover border border-black/10"
+                                />
+                              )}
+                              <span>{cert.title}</span>
+                            </div>
+                            {(cert.cred_id || cert.credId) && (
+                              <div className="text-xs text-[var(--ink-faint)] font-mono">
+                                ID: {cert.cred_id || cert.credId}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <div className="text-[var(--ink-dim)] font-medium">{cert.issuer}</div>
+                            <div className="text-xs text-[var(--ink-faint)] font-mono">
+                              {cert.date}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingCert(cert);
+                                  setCertModalOpen(true);
+                                }}
+                                className="p-1.5 text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-100 rounded-full transition-colors"
+                                title="Edit"
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCertificate(cert.id)}
+                                className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors"
+                                title="Delete"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================= 6. CONTACT & SOCIALS TAB ================= */}
+        {activeTab === 'contact' && (
+          <div className="space-y-6">
+            <div className="bg-white border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-sm">
+              <h2 className="font-display text-2xl text-[var(--ink)] mb-1">
+                Contact Details & Social Links
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--ink-dim)] mb-6">
+                Update how visitors can get in touch and configure social network URLs.
+              </p>
+
+              <form onSubmit={handleSaveContact} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      value={contactForm.email}
+                      onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                      required
+                      className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                      Phone Number
+                    </label>
+                    <input
+                      type="text"
+                      value={contactForm.phone}
+                      onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                    Location Label
+                  </label>
+                  <input
+                    type="text"
+                    value={contactForm.location}
+                    onChange={(e) => setContactForm({ ...contactForm, location: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                    Contact Section Subtitle / Note
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={contactForm.sub}
+                    onChange={(e) => setContactForm({ ...contactForm, sub: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none resize-y"
+                  />
+                </div>
+
+                {/* Social Links List */}
+                <div className="p-4 sm:p-5 rounded-xl bg-[#edecE8]/60 border border-[var(--border)] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
+                      Social & Profile Links
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAddSocial}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline"
+                    >
+                      <Plus size={13} />
+                      Add Link
+                    </button>
+                  </div>
+
+                  <div className="space-y-2">
+                    {contactForm.socials.map((s, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={s.label}
+                          onChange={(e) => handleUpdateSocial(idx, 'label', e.target.value)}
+                          placeholder="Label (e.g. GitHub)"
+                          className="w-36 px-3 py-2 rounded-lg border border-[var(--border)] text-xs bg-white focus:outline-none"
+                        />
+                        <input
+                          type="url"
+                          value={s.url}
+                          onChange={(e) => handleUpdateSocial(idx, 'url', e.target.value)}
+                          placeholder="https://..."
+                          className="flex-1 px-3 py-2 rounded-lg border border-[var(--border)] text-xs bg-white focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSocial(idx)}
+                          className="p-1.5 text-neutral-400 hover:text-red-600 rounded-full hover:bg-white"
+                          title="Remove Link"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 rounded-full text-sm font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+                  >
+                    Save Contact & Socials
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ================= 7. DATABASE & BACKUP TAB ================= */}
+        {activeTab === 'supabase' && (
+          <div className="space-y-6">
+            {/* Supabase Config Card */}
+            <div className="bg-white border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-sm">
+              <div className="flex items-center gap-2 mb-1">
+                <Database size={20} className="text-[var(--accent)]" />
+                <h2 className="font-display text-2xl text-[var(--ink)]">
+                  Supabase Cloud Connection
+                </h2>
+              </div>
+              <p className="text-xs sm:text-sm text-[var(--ink-dim)] mb-6">
+                Connect your hosted Supabase PostgreSQL database for persistent real-time portfolio updates.
+              </p>
+
+              <form onSubmit={handleSaveSupabaseConfig} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                    Supabase Project URL
+                  </label>
+                  <input
+                    type="url"
+                    value={supabaseForm.url}
+                    onChange={(e) => setSupabaseForm({ ...supabaseForm, url: e.target.value })}
+                    required
+                    placeholder="https://xyzcompany.supabase.co"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none font-mono text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                    Supabase Anon / Public API Key
+                  </label>
+                  <input
+                    type="text"
+                    value={supabaseForm.key}
+                    onChange={(e) => setSupabaseForm({ ...supabaseForm, key: e.target.value })}
+                    required
+                    placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none font-mono text-xs"
+                  />
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 rounded-full text-sm font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+                  >
+                    Test & Save Connection
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Backup & Restore Card */}
+            <div className="bg-white border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-sm">
+              <h3 className="font-display text-xl text-[var(--ink)] mb-1">
+                Portfolio Data Backup & Restore
+              </h3>
+              <p className="text-xs sm:text-sm text-[var(--ink-dim)] mb-5">
+                Download a JSON copy of all your portfolio items or restore from a previous backup.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold bg-[#141210] text-white hover:bg-[#2b2925] transition-colors"
+                >
+                  <Download size={15} />
+                  Export JSON Backup
+                </button>
+
+                <label className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold border border-[var(--border-strong)] bg-white hover:bg-neutral-50 cursor-pointer transition-colors">
+                  <Upload size={15} />
+                  Import JSON Backup
+                  <input
+                    type="file"
+                    accept=".json"
+                    onChange={handleImportBackup}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* ================= MODALS ================= */}
+
+      {/* Experience Modal */}
+      <ExperienceModal
+        isOpen={expModalOpen}
+        onClose={() => {
+          setExpModalOpen(false);
+          setEditingExp(null);
+        }}
+        initialData={editingExp}
+        onSave={handleSaveExperience}
+      />
+
+      {/* Education Modal */}
+      <EducationModal
+        isOpen={eduModalOpen}
+        onClose={() => {
+          setEduModalOpen(false);
+          setEditingEdu(null);
+        }}
+        initialData={editingEdu}
+        onSave={handleSaveEducation}
+      />
+
+      {/* Project Modal */}
+      <ProjectModal
+        isOpen={projModalOpen}
+        onClose={() => {
+          setProjModalOpen(false);
+          setEditingProj(null);
+        }}
+        initialData={editingProj}
+        onSave={handleSaveProject}
+        onToast={onToast}
+      />
+
+      {/* Certificate Modal */}
+      <CertificateModal
+        isOpen={certModalOpen}
+        onClose={() => {
+          setCertModalOpen(false);
+          setEditingCert(null);
+        }}
+        initialData={editingCert}
+        onSave={handleSaveCertificate}
+        onToast={onToast}
+      />
+    </div>
+  );
+};
+
+/* --- Form Modals --- */
+
+function ExperienceModal({
+  isOpen,
+  onClose,
+  initialData,
+  onSave
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  initialData: Experience | null;
+  onSave: (exp: Experience) => void;
+}) {
+  const [role, setRole] = useState(initialData?.role || '');
+  const [org, setOrg] = useState(initialData?.org || '');
+  const [type, setType] = useState(initialData?.type || 'Full-time');
+  const [period, setPeriod] = useState(initialData?.period || '');
+  const [location, setLocation] = useState(initialData?.location || '');
+  const [description, setDescription] = useState(initialData?.description || initialData?.desc || '');
+
+  React.useEffect(() => {
+    setRole(initialData?.role || '');
+    setOrg(initialData?.org || '');
+    setType(initialData?.type || 'Full-time');
+    setPeriod(initialData?.period || '');
+    setLocation(initialData?.location || '');
+    setDescription(initialData?.description || initialData?.desc || '');
+  }, [initialData]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      id: initialData?.id || generateId(),
+      role: role.trim(),
+      org: org.trim(),
+      type,
+      period: period.trim(),
+      location: location.trim(),
+      description: description.trim()
+    });
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={initialData ? 'Edit Experience' : 'Add Experience'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Role / Position
+            </label>
+            <input
+              type="text"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              required
+              placeholder="e.g. Frontend Engineer"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Organisation
+            </label>
+            <input
+              type="text"
+              value={org}
+              onChange={(e) => setOrg(e.target.value)}
+              placeholder="e.g. Acme Corp"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Type
+            </label>
+            <select
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)] bg-white"
+            >
+              <option>Full-time</option>
+              <option>Part-time</option>
+              <option>Internship</option>
+              <option>Freelance</option>
+              <option>Contract</option>
+              <option>Volunteer</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Period
+            </label>
+            <input
+              type="text"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+              placeholder="e.g. Jun 2024 — Present"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Location
+            </label>
+            <input
+              type="text"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="e.g. Remote / Chennai"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+            Description
+          </label>
+          <textarea
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)] resize-y"
+          />
+        </div>
+
+        <div className="pt-3 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] hover:bg-neutral-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="px-5 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)]"
+          >
+            Save Experience
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function EducationModal({
+  isOpen,
+  onClose,
+  initialData,
+  onSave
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  initialData: Education | null;
+  onSave: (edu: Education) => void;
+}) {
+  const [degree, setDegree] = useState(initialData?.degree || '');
+  const [institution, setInstitution] = useState(initialData?.institution || '');
+  const [period, setPeriod] = useState(initialData?.period || '');
+  const [grade, setGrade] = useState(initialData?.grade || '');
+  const [description, setDescription] = useState(initialData?.description || initialData?.desc || '');
+
+  React.useEffect(() => {
+    setDegree(initialData?.degree || '');
+    setInstitution(initialData?.institution || '');
+    setPeriod(initialData?.period || '');
+    setGrade(initialData?.grade || '');
+    setDescription(initialData?.description || initialData?.desc || '');
+  }, [initialData]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      id: initialData?.id || generateId(),
+      degree: degree.trim(),
+      institution: institution.trim(),
+      period: period.trim(),
+      grade: grade.trim(),
+      description: description.trim()
+    });
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={initialData ? 'Edit Education' : 'Add Education'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+            Degree / Course
+          </label>
+          <input
+            type="text"
+            value={degree}
+            onChange={(e) => setDegree(e.target.value)}
+            required
+            placeholder="e.g. B.Tech in Computer Science"
+            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+            Institution
+          </label>
+          <input
+            type="text"
+            value={institution}
+            onChange={(e) => setInstitution(e.target.value)}
+            placeholder="e.g. College of Engineering"
+            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Period
+            </label>
+            <input
+              type="text"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+              placeholder="e.g. 2022 — 2026"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Grade / CGPA
+            </label>
+            <input
+              type="text"
+              value={grade}
+              onChange={(e) => setGrade(e.target.value)}
+              placeholder="e.g. CGPA 8.5"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+            Highlights & Courses
+          </label>
+          <textarea
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)] resize-y"
+          />
+        </div>
+
+        <div className="pt-3 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] hover:bg-neutral-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="px-5 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)]"
+          >
+            Save Education
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function ProjectModal({
+  isOpen,
+  onClose,
+  initialData,
+  onSave,
+  onToast
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  initialData: Project | null;
+  onSave: (proj: Project) => void;
+  onToast: (msg: string) => void;
+}) {
+  const [title, setTitle] = useState(initialData?.title || '');
+  const [description, setDescription] = useState(initialData?.description || initialData?.desc || '');
+  const [tech, setTech] = useState(initialData?.tech?.join(', ') || '');
+  const [link, setLink] = useState(initialData?.link || '');
+  const [repo, setRepo] = useState(initialData?.repo || '');
+  const [image, setImage] = useState(initialData?.image || '');
+
+  React.useEffect(() => {
+    setTitle(initialData?.title || '');
+    setDescription(initialData?.description || initialData?.desc || '');
+    setTech(initialData?.tech?.join(', ') || '');
+    setLink(initialData?.link || '');
+    setRepo(initialData?.repo || '');
+    setImage(initialData?.image || '');
+  }, [initialData]);
+
+  const handleImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    onToast('Processing project image...');
+    processImageFile(file, (dataUrl) => {
+      setImage(dataUrl);
+      onToast('Image processed ✓');
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      id: initialData?.id || generateId(),
+      title: title.trim(),
+      description: description.trim(),
+      tech: tech
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      link: link.trim(),
+      repo: repo.trim(),
+      image: image.trim()
+    });
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={initialData ? 'Edit Project' : 'Add Project'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+            Project Title
+          </label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+            Description
+          </label>
+          <textarea
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            required
+            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)] resize-y"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+            Technologies (comma separated)
+          </label>
+          <input
+            type="text"
+            value={tech}
+            onChange={(e) => setTech(e.target.value)}
+            placeholder="React, TypeScript, Tailwind"
+            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Live Demo URL
+            </label>
+            <input
+              type="url"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              placeholder="https://..."
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Source Code Repo URL
+            </label>
+            <input
+              type="url"
+              value={repo}
+              onChange={(e) => setRepo(e.target.value)}
+              placeholder="https://github.com/..."
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+        </div>
+
+        {/* Thumbnail upload or url */}
+        <div className="p-4 rounded-xl bg-[#edecE8]/60 border border-[var(--border)] space-y-2">
+          <label className="block text-xs font-bold uppercase text-[var(--ink)]">
+            Project Screenshot / Thumbnail
+          </label>
+
+          <div className="flex items-center gap-3">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-[var(--border)] hover:bg-neutral-50 cursor-pointer shadow-sm">
+              <Upload size={13} />
+              Upload Image
+              <input type="file" accept="image/*" onChange={handleImageFile} className="hidden" />
+            </label>
+            <span className="text-xs text-[var(--ink-faint)]">or paste image URL below</span>
+          </div>
+
+          <input
+            type="text"
+            value={image}
+            onChange={(e) => setImage(e.target.value)}
+            placeholder="https://... or uploaded image data"
+            className="w-full px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs bg-white focus:outline-none"
+          />
+
+          {image && (
+            <div className="mt-2 text-center p-2 bg-white rounded-lg border border-black/5">
+              <img src={image} alt="Preview" className="max-h-32 mx-auto rounded object-cover" />
+            </div>
+          )}
+        </div>
+
+        <div className="pt-3 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] hover:bg-neutral-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="px-5 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)]"
+          >
+            Save Project
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function CertificateModal({
+  isOpen,
+  onClose,
+  initialData,
+  onSave,
+  onToast
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  initialData: Certificate | null;
+  onSave: (cert: Certificate) => void;
+  onToast: (msg: string) => void;
+}) {
+  const [title, setTitle] = useState(initialData?.title || '');
+  const [issuer, setIssuer] = useState(initialData?.issuer || '');
+  const [date, setDate] = useState(initialData?.date || '');
+  const [credId, setCredId] = useState(initialData?.cred_id || initialData?.credId || '');
+  const [link, setLink] = useState(initialData?.link || '');
+  const [image, setImage] = useState(initialData?.image || '');
+
+  React.useEffect(() => {
+    setTitle(initialData?.title || '');
+    setIssuer(initialData?.issuer || '');
+    setDate(initialData?.date || '');
+    setCredId(initialData?.cred_id || initialData?.credId || '');
+    setLink(initialData?.link || '');
+    setImage(initialData?.image || '');
+  }, [initialData]);
+
+  const handleImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    onToast('Processing certificate image...');
+    processImageFile(file, (dataUrl) => {
+      setImage(dataUrl);
+      onToast('Image processed ✓');
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      id: initialData?.id || generateId(),
+      title: title.trim(),
+      issuer: issuer.trim(),
+      date: date.trim(),
+      cred_id: credId.trim(),
+      link: link.trim(),
+      image: image.trim()
+    });
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={initialData ? 'Edit Certificate' : 'Add Certificate'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+            Certificate Title
+          </label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            placeholder="e.g. Full-Stack Web Development"
+            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+            Issuer / Organisation
+          </label>
+          <input
+            type="text"
+            value={issuer}
+            onChange={(e) => setIssuer(e.target.value)}
+            placeholder="e.g. Coursera / Google"
+            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Issue Date
+            </label>
+            <input
+              type="text"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              placeholder="e.g. May 2024"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Credential ID
+            </label>
+            <input
+              type="text"
+              value={credId}
+              onChange={(e) => setCredId(e.target.value)}
+              placeholder="e.g. ABC-12345"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+            Verification / Full Certificate URL
+          </label>
+          <input
+            type="url"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://coursera.org/verify/... or Google Drive share link"
+            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+
+        {/* Thumbnail upload or url */}
+        <div className="p-4 rounded-xl bg-[#edecE8]/60 border border-[var(--border)] space-y-2">
+          <label className="block text-xs font-bold uppercase text-[var(--ink)]">
+            Certificate Thumbnail Image
+          </label>
+
+          <div className="flex items-center gap-3">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-[var(--border)] hover:bg-neutral-50 cursor-pointer shadow-sm">
+              <Upload size={13} />
+              Upload Image
+              <input type="file" accept="image/*" onChange={handleImageFile} className="hidden" />
+            </label>
+            <span className="text-xs text-[var(--ink-faint)]">or paste image URL</span>
+          </div>
+
+          <input
+            type="text"
+            value={image}
+            onChange={(e) => setImage(e.target.value)}
+            placeholder="https://... or uploaded image data"
+            className="w-full px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs bg-white focus:outline-none"
+          />
+
+          {image && (
+            <div className="mt-2 text-center p-2 bg-white rounded-lg border border-black/5">
+              <img src={image} alt="Preview" className="max-h-32 mx-auto rounded object-cover" />
+            </div>
+          )}
+        </div>
+
+        <div className="pt-3 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] hover:bg-neutral-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="px-5 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)]"
+          >
+            Save Certificate
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

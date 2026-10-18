@@ -13,7 +13,7 @@ A modern React application showcasing Moghith B K's professional portfolio, buil
   - **Contact**: Direct communication channels (email, phone, location) and social link pills.
 
 - **Admin Management Console (`#admin`)**:
-  - Secure passkey authentication gate (default passkey: `2005`).
+  - Secure passkey authentication gate.
   - **Profile Tab**: Edit name, title, bio, location, resume URL, animation switches, and upload avatar photos with instant client-side canvas compression.
   - **Experience Tab**: Add, edit, or delete work history entries.
   - **Education Tab**: Add, edit, or delete degree and university records.

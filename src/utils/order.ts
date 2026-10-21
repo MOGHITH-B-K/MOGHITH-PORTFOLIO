@@ -1,3 +1,53 @@
+export const DEFAULT_SECTION_ORDER = [
+  'about',
+  'projects',
+  'experience',
+  'certificates',
+  'contact'
+] as const;
+
+export type SectionKey = typeof DEFAULT_SECTION_ORDER[number];
+
+/**
+ * Sanitizes and normalizes the section showcase sequence so that
+ * all canonical sections are always present in the defined order,
+ * with no missing sections and no invalid/duplicate keys.
+ */
+export function sanitizeSectionOrder(order?: string[] | null): string[] {
+  if (!Array.isArray(order) || order.length === 0) {
+    return [...DEFAULT_SECTION_ORDER];
+  }
+  const result: string[] = [];
+  const validSet = new Set<string>(DEFAULT_SECTION_ORDER);
+  for (const s of order) {
+    if (typeof s === 'string') {
+      const clean = s.trim().toLowerCase();
+      if (validSet.has(clean) && !result.includes(clean)) {
+        result.push(clean);
+      }
+    }
+  }
+  // Append any canonical sections that were missing
+  for (const s of DEFAULT_SECTION_ORDER) {
+    if (!result.includes(s)) {
+      result.push(s);
+    }
+  }
+  return result;
+}
+
+/**
+ * Safely parses and bounds an order number to a positive integer (min 1).
+ */
+export function sanitizeOrderNum(val?: number | string | null, fallback?: number): number | undefined {
+  if (val === undefined || val === null) return fallback;
+  const str = String(val).trim();
+  if (str === '') return fallback;
+  const n = Number(str);
+  if (isNaN(n)) return fallback;
+  return Math.max(1, Math.floor(n));
+}
+
 export function getOrderScore(val?: number | string | null): number {
   if (val === undefined || val === null) return 9999;
   const str = String(val).trim();
@@ -60,3 +110,4 @@ export function normalizeOrderNumbers<T extends { order_num?: number; orderNum?:
     orderNum: idx + 1
   }));
 }
+

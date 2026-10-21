@@ -28,7 +28,9 @@ import { processImageFile, generateId } from '../../utils/image';
 import {
   sortByOrder,
   reorderWithSequentialNumbers,
-  normalizeOrderNumbers
+  normalizeOrderNumbers,
+  sanitizeSectionOrder,
+  sanitizeOrderNum
 } from '../../utils/order';
 import {
   persistItem,
@@ -125,10 +127,11 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
 
   // Section Showcase Sequence Save
   const handleSaveSectionSequence = async (newSequence: string[]) => {
+    const cleanSequence = sanitizeSectionOrder(newSequence);
     const updatedProfile: Profile = {
       ...profileForm,
-      section_order: newSequence,
-      sectionOrder: newSequence
+      section_order: cleanSequence,
+      sectionOrder: cleanSequence
     };
     setProfileForm(updatedProfile);
     const updatedData: PortfolioData = {
@@ -168,9 +171,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextData = { ...data, experience: reordered };
     onDataChange(nextData);
     onToast('Experience order updated ✓');
-    for (const item of reordered) {
-      await persistItem('experiences', item);
-    }
+    await Promise.all(reordered.map((item) => persistItem('experiences', item)));
   };
 
   const handleNormalizeExperienceOrder = async () => {
@@ -178,9 +179,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextData = { ...data, experience: normalized };
     onDataChange(nextData);
     onToast('Experience numbers orderly sequenced 1..N ✓');
-    for (const item of normalized) {
-      await persistItem('experiences', item);
-    }
+    await Promise.all(normalized.map((item) => persistItem('experiences', item)));
   };
 
   const handleDeleteExperience = async (id: string) => {
@@ -220,9 +219,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextData = { ...data, education: reordered };
     onDataChange(nextData);
     onToast('Education order updated ✓');
-    for (const item of reordered) {
-      await persistItem('educations', item);
-    }
+    await Promise.all(reordered.map((item) => persistItem('educations', item)));
   };
 
   const handleNormalizeEducationOrder = async () => {
@@ -230,9 +227,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextData = { ...data, education: normalized };
     onDataChange(nextData);
     onToast('Education numbers orderly sequenced 1..N ✓');
-    for (const item of normalized) {
-      await persistItem('educations', item);
-    }
+    await Promise.all(normalized.map((item) => persistItem('educations', item)));
   };
 
   const handleDeleteEducation = async (id: string) => {
@@ -272,9 +267,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextData = { ...data, projects: reordered };
     onDataChange(nextData);
     onToast('Projects order updated ✓');
-    for (const item of reordered) {
-      await persistItem('projects', item);
-    }
+    await Promise.all(reordered.map((item) => persistItem('projects', item)));
   };
 
   const handleNormalizeProjectsOrder = async () => {
@@ -282,9 +275,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextData = { ...data, projects: normalized };
     onDataChange(nextData);
     onToast('Projects numbers orderly sequenced 1..N ✓');
-    for (const item of normalized) {
-      await persistItem('projects', item);
-    }
+    await Promise.all(normalized.map((item) => persistItem('projects', item)));
   };
 
   const handleDeleteProject = async (id: string) => {
@@ -324,9 +315,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextData = { ...data, certificates: reordered };
     onDataChange(nextData);
     onToast('Certificates order updated ✓');
-    for (const item of reordered) {
-      await persistItem('certificates', item);
-    }
+    await Promise.all(reordered.map((item) => persistItem('certificates', item)));
   };
 
   const handleNormalizeCertificatesOrder = async () => {
@@ -334,9 +323,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextData = { ...data, certificates: normalized };
     onDataChange(nextData);
     onToast('Certificates numbers orderly sequenced 1..N ✓');
-    for (const item of normalized) {
-      await persistItem('certificates', item);
-    }
+    await Promise.all(normalized.map((item) => persistItem('certificates', item)));
   };
 
   const handleDeleteCertificate = async (id: string) => {
@@ -751,11 +738,12 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                               type="button"
                               disabled={idx === 0}
                               onClick={() => {
-                                const order = [...(profileForm.section_order || profileForm.sectionOrder || ['about', 'projects', 'experience', 'certificates', 'contact'])];
+                                const current = sanitizeSectionOrder(profileForm.section_order || profileForm.sectionOrder);
+                                const order = [...current];
                                 const temp = order[idx];
                                 order[idx] = order[idx - 1];
                                 order[idx - 1] = temp;
-                                setProfileForm({ ...profileForm, section_order: order });
+                                handleSaveSectionSequence(order);
                               }}
                               className="p-1.5 rounded-lg border border-[var(--border)] text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[#faf9f7] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                               title="Move section up in showcase sequence"
@@ -766,11 +754,12 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                               type="button"
                               disabled={idx === arr.length - 1}
                               onClick={() => {
-                                const order = [...(profileForm.section_order || profileForm.sectionOrder || ['about', 'projects', 'experience', 'certificates', 'contact'])];
+                                const current = sanitizeSectionOrder(profileForm.section_order || profileForm.sectionOrder);
+                                const order = [...current];
                                 const temp = order[idx];
                                 order[idx] = order[idx + 1];
                                 order[idx + 1] = temp;
-                                setProfileForm({ ...profileForm, section_order: order });
+                                handleSaveSectionSequence(order);
                               }}
                               className="p-1.5 rounded-lg border border-[var(--border)] text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[#faf9f7] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                               title="Move section down in showcase sequence"
@@ -1956,8 +1945,8 @@ function ExperienceModal({
       period: period.trim(),
       location: location.trim(),
       description: description.trim(),
-      order_num: orderNum.trim() !== '' ? Number(orderNum) : undefined,
-      orderNum: orderNum.trim() !== '' ? Number(orderNum) : undefined
+      order_num: sanitizeOrderNum(orderNum, defaultOrderNum),
+      orderNum: sanitizeOrderNum(orderNum, defaultOrderNum)
     });
   };
 
@@ -2142,8 +2131,8 @@ function EducationModal({
       period: period.trim(),
       grade: grade.trim(),
       description: description.trim(),
-      order_num: orderNum.trim() !== '' ? Number(orderNum) : undefined,
-      orderNum: orderNum.trim() !== '' ? Number(orderNum) : undefined
+      order_num: sanitizeOrderNum(orderNum, defaultOrderNum),
+      orderNum: sanitizeOrderNum(orderNum, defaultOrderNum)
     });
   };
 
@@ -2326,8 +2315,8 @@ function ProjectModal({
       link: link.trim(),
       repo: repo.trim(),
       image: image.trim(),
-      order_num: orderNum.trim() !== '' ? Number(orderNum) : undefined,
-      orderNum: orderNum.trim() !== '' ? Number(orderNum) : undefined
+      order_num: sanitizeOrderNum(orderNum, defaultOrderNum),
+      orderNum: sanitizeOrderNum(orderNum, defaultOrderNum)
     });
   };
 
@@ -2540,8 +2529,8 @@ function CertificateModal({
       cred_id: credId.trim(),
       link: link.trim(),
       image: image.trim(),
-      order_num: orderNum.trim() !== '' ? Number(orderNum) : undefined,
-      orderNum: orderNum.trim() !== '' ? Number(orderNum) : undefined
+      order_num: sanitizeOrderNum(orderNum, defaultOrderNum),
+      orderNum: sanitizeOrderNum(orderNum, defaultOrderNum)
     });
   };
 

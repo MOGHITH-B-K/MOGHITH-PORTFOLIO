@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowDown, FileText, Sparkles } from 'lucide-react';
 import { Profile, Experience, Project, Certificate, SocialLink } from '../../types/portfolio';
+import { sanitizeSectionOrder } from '../../utils/order';
 
 interface HeroProps {
   profile: Profile;
@@ -8,9 +9,10 @@ interface HeroProps {
   projects: Project[];
   certificates: Certificate[];
   socials: SocialLink[];
+  sectionOrder?: string[];
 }
 
-export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certificates, socials }) => {
+export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certificates, socials, sectionOrder }) => {
   const [typedRole, setTypedRole] = useState(profile.role);
   const effects = profile.effects || { typewriter: true, slides: true, blink: true };
 
@@ -172,6 +174,44 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
                 ))}
               </div>
             )}
+
+            {/* Index Page Showcase Sequence Navigator */}
+            <div className="mt-8 pt-5 border-t border-black/5">
+              <div className="flex items-center gap-2 mb-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
+                <span className="font-mono text-[0.66rem] tracking-wider uppercase text-[var(--ink-faint)] font-semibold">
+                  Showcase Sequence
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {sanitizeSectionOrder(sectionOrder).map((key, idx) => {
+                  const meta: Record<string, { label: string; href: string }> = {
+                    about: { label: 'About', href: '#about' },
+                    projects: { label: 'Projects', href: '#projects' },
+                    experience: { label: 'Experience & Edu', href: '#experience' },
+                    certificates: { label: 'Certificates', href: '#certificates' },
+                    contact: { label: 'Contact', href: '#contact' }
+                  };
+                  const item = meta[key] || { label: key, href: `#${key}` };
+                  return (
+                    <React.Fragment key={key}>
+                      {idx > 0 && (
+                        <span className="text-[var(--ink-faint)] text-xs select-none">→</span>
+                      )}
+                      <a
+                        href={item.href}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-[var(--border)] text-[var(--ink-dim)] hover:text-[var(--ink)] hover:border-[var(--accent)] hover:shadow-xs transition-all"
+                      >
+                        <span className="font-mono text-[0.62rem] text-[var(--accent)] font-bold">
+                          0{idx + 1}
+                        </span>
+                        <span>{item.label}</span>
+                      </a>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Right Photo Column */}

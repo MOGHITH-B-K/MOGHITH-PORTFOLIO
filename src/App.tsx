@@ -21,6 +21,7 @@ import { Footer } from './components/public/Footer';
 import { AdminLogin } from './components/admin/AdminLogin';
 import { AdminConsole } from './components/admin/AdminConsole';
 import { Toast } from './components/common/Toast';
+import { sanitizeSectionOrder } from './utils/order';
 
 export const App: React.FC = () => {
   const [data, setData] = useState<PortfolioData>(() => getCachedPortfolio());
@@ -159,7 +160,7 @@ export const App: React.FC = () => {
             onOpenAdmin={handleOpenAdmin}
             brandName={data.profile.name}
             isBlinkOn={data.profile.effects?.blink}
-            sectionOrder={data.profile.section_order || data.profile.sectionOrder}
+            sectionOrder={sanitizeSectionOrder(data.profile.section_order || data.profile.sectionOrder)}
           />
           <main id="top" className="flex-1">
             <Hero
@@ -168,8 +169,9 @@ export const App: React.FC = () => {
               projects={data.projects}
               certificates={data.certificates}
               socials={data.contact.socials || []}
+              sectionOrder={sanitizeSectionOrder(data.profile.section_order || data.profile.sectionOrder)}
             />
-            {(data.profile.section_order || data.profile.sectionOrder || ['about', 'projects', 'experience', 'certificates', 'contact']).map((key) => {
+            {sanitizeSectionOrder(data.profile.section_order || data.profile.sectionOrder).map((key) => {
               switch (key) {
                 case 'about':
                   return <About key="about" profile={data.profile} />;

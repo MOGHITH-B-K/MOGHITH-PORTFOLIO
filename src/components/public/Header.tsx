@@ -1,4 +1,5 @@
 import React from 'react';
+import { sanitizeSectionOrder } from '../../utils/order';
 
 interface HeaderProps {
   onOpenAdmin?: () => void;
@@ -16,9 +17,7 @@ const SECTION_NAV: Record<string, { label: string; href: string }> = {
 };
 
 export const Header: React.FC<HeaderProps> = ({ brandName = 'Moghith B K', sectionOrder }) => {
-  const activeOrder = sectionOrder && sectionOrder.length > 0
-    ? sectionOrder
-    : ['about', 'projects', 'experience', 'certificates', 'contact'];
+  const activeOrder = sanitizeSectionOrder(sectionOrder);
 
   return (
     <header className="sticky top-0 z-50 bg-[#f5f4f1]/85 backdrop-blur-md border-b border-[rgba(22,20,17,0.12)] shadow-[0_8px_30px_-18px_rgba(22,20,17,0.25)]">

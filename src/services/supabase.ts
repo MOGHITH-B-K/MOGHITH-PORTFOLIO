@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { PortfolioData, Profile, Experience, Education, Project, Certificate, Contact, SupabaseConfig } from '../types/portfolio';
-import { sortByOrder } from '../utils/order';
+import { sortByOrder, sanitizeSectionOrder } from '../utils/order';
 
 export const CONFIG_KEY = 'moghith_sb_credentials_v1';
 export const ADMIN_PW = '2005';
@@ -99,7 +99,11 @@ export function getCachedPortfolio(): PortfolioData {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.profile && parsed.profile.name) {
         return {
-          profile: { ...DEFAULTS.profile, ...parsed.profile },
+          profile: {
+            ...DEFAULTS.profile,
+            ...parsed.profile,
+            section_order: sanitizeSectionOrder(parsed.profile.section_order || parsed.profile.sectionOrder)
+          },
           experience: Array.isArray(parsed.experience) ? sortByOrder(parsed.experience) : DEFAULTS.experience,
           education: Array.isArray(parsed.education) ? sortByOrder(parsed.education) : DEFAULTS.education,
           projects: Array.isArray(parsed.projects) ? sortByOrder(parsed.projects) : DEFAULTS.projects,
@@ -217,7 +221,9 @@ export async function fetchPortfolioFromSupabase(
                 .map((s: string) => s.trim())
                 .filter(Boolean),
           effects: profileData.effects || cached.profile.effects,
-          section_order: profileData.section_order || profileData.sectionOrder || cached.profile.section_order || ['about', 'projects', 'experience', 'certificates', 'contact']
+          section_order: sanitizeSectionOrder(
+            profileData.section_order || profileData.sectionOrder || cached.profile.section_order
+          )
         }
       : cached.profile;
 

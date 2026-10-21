@@ -10,7 +10,9 @@ import {
   Download,
   CheckCircle2,
   AlertTriangle,
-  Sparkles
+  Sparkles,
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
 import {
   PortfolioData,
@@ -594,6 +596,80 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                         className="w-full px-3 py-2 rounded-lg border border-[var(--border)] text-xs bg-white focus:outline-none"
                       />
                     </div>
+                  </div>
+                </div>
+
+                {/* Index Page Showcase Sequence */}
+                <div className="p-4 sm:p-5 rounded-xl bg-[#edecE8]/60 border border-[var(--border)] space-y-3">
+                  <div>
+                    <div className="font-mono text-xs uppercase tracking-wider font-semibold text-[var(--ink)]">
+                      Index Page Section Showcase Sequence
+                    </div>
+                    <p className="text-xs text-[var(--ink-dim)] mt-0.5">
+                      Customize the sequence in which sections showcase on the index page and navigation bar.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    {(profileForm.section_order || profileForm.sectionOrder || ['about', 'projects', 'experience', 'certificates', 'contact']).map((key, idx, arr) => {
+                      const meta = {
+                        about: { label: 'About', desc: 'Narrative bio and core skills cloud' },
+                        projects: { label: 'Projects', desc: 'Featured projects and selected works showcase' },
+                        experience: { label: 'Experience & Education', desc: 'Work history timeline and academic degrees' },
+                        certificates: { label: 'Certificates', desc: 'Credentials, honors, and proof links' },
+                        contact: { label: 'Contact', desc: 'Communication channels and social link pills' }
+                      }[key] || { label: key, desc: '' };
+
+                      return (
+                        <div
+                          key={key}
+                          className="flex items-center justify-between gap-3 p-3 bg-white border border-[var(--border)] rounded-xl shadow-xs"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10">
+                              #{idx + 1}
+                            </span>
+                            <div>
+                              <div className="font-bold text-sm text-[var(--ink)]">{meta.label}</div>
+                              <div className="text-xs text-[var(--ink-faint)]">{meta.desc}</div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => {
+                                const order = [...(profileForm.section_order || profileForm.sectionOrder || ['about', 'projects', 'experience', 'certificates', 'contact'])];
+                                const temp = order[idx];
+                                order[idx] = order[idx - 1];
+                                order[idx - 1] = temp;
+                                setProfileForm({ ...profileForm, section_order: order });
+                              }}
+                              className="p-1.5 rounded-lg border border-[var(--border)] text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[#faf9f7] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                              title="Move section up in showcase sequence"
+                            >
+                              <ArrowUp size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === arr.length - 1}
+                              onClick={() => {
+                                const order = [...(profileForm.section_order || profileForm.sectionOrder || ['about', 'projects', 'experience', 'certificates', 'contact'])];
+                                const temp = order[idx];
+                                order[idx] = order[idx + 1];
+                                order[idx + 1] = temp;
+                                setProfileForm({ ...profileForm, section_order: order });
+                              }}
+                              className="p-1.5 rounded-lg border border-[var(--border)] text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[#faf9f7] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                              title="Move section down in showcase sequence"
+                            >
+                              <ArrowDown size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 

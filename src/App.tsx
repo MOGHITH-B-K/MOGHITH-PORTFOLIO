@@ -159,6 +159,7 @@ export const App: React.FC = () => {
             onOpenAdmin={handleOpenAdmin}
             brandName={data.profile.name}
             isBlinkOn={data.profile.effects?.blink}
+            sectionOrder={data.profile.section_order || data.profile.sectionOrder}
           />
           <main id="top" className="flex-1">
             <Hero
@@ -168,14 +169,28 @@ export const App: React.FC = () => {
               certificates={data.certificates}
               socials={data.contact.socials || []}
             />
-            <About profile={data.profile} />
-            <ExperienceEducation
-              experience={data.experience}
-              education={data.education}
-            />
-            <Projects projects={data.projects} />
-            <Certificates certificates={data.certificates} />
-            <Contact contact={data.contact} />
+            {(data.profile.section_order || data.profile.sectionOrder || ['about', 'projects', 'experience', 'certificates', 'contact']).map((key) => {
+              switch (key) {
+                case 'about':
+                  return <About key="about" profile={data.profile} />;
+                case 'projects':
+                  return <Projects key="projects" projects={data.projects} />;
+                case 'experience':
+                  return (
+                    <ExperienceEducation
+                      key="experience"
+                      experience={data.experience}
+                      education={data.education}
+                    />
+                  );
+                case 'certificates':
+                  return <Certificates key="certificates" certificates={data.certificates} />;
+                case 'contact':
+                  return <Contact key="contact" contact={data.contact} />;
+                default:
+                  return null;
+              }
+            })}
           </main>
           <Footer
             name={data.profile.name}

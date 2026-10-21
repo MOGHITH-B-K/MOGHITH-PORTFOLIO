@@ -21,7 +21,8 @@ export const DEFAULTS: PortfolioData = {
     skills: ['Python', 'React', 'Node.js', 'PostgreSQL', 'Tailwind CSS', 'Git', 'REST APIs', 'Cloud & DevOps'],
     location: 'Chennai, India',
     resume: '',
-    effects: { typewriter: true, slides: true, blink: true }
+    effects: { typewriter: true, slides: true, blink: true },
+    section_order: ['about', 'projects', 'experience', 'certificates', 'contact']
   },
   experience: [
     {
@@ -214,7 +215,8 @@ export async function fetchPortfolioFromSupabase(
                 .split(',')
                 .map((s: string) => s.trim())
                 .filter(Boolean),
-          effects: profileData.effects || cached.profile.effects
+          effects: profileData.effects || cached.profile.effects,
+          section_order: profileData.section_order || profileData.sectionOrder || cached.profile.section_order || ['about', 'projects', 'experience', 'certificates', 'contact']
         }
       : cached.profile;
 

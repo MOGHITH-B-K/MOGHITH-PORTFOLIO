@@ -4,9 +4,22 @@ interface HeaderProps {
   onOpenAdmin?: () => void;
   brandName?: string;
   isBlinkOn?: boolean;
+  sectionOrder?: string[];
 }
 
-export const Header: React.FC<HeaderProps> = ({ brandName = 'Moghith B K' }) => {
+const SECTION_NAV: Record<string, { label: string; href: string }> = {
+  about: { label: 'About', href: '#about' },
+  projects: { label: 'Projects', href: '#projects' },
+  experience: { label: 'Experience', href: '#experience' },
+  certificates: { label: 'Certificates', href: '#certificates' },
+  contact: { label: 'Contact', href: '#contact' }
+};
+
+export const Header: React.FC<HeaderProps> = ({ brandName = 'Moghith B K', sectionOrder }) => {
+  const activeOrder = sectionOrder && sectionOrder.length > 0
+    ? sectionOrder
+    : ['about', 'projects', 'experience', 'certificates', 'contact'];
+
   return (
     <header className="sticky top-0 z-50 bg-[#f5f4f1]/85 backdrop-blur-md border-b border-[rgba(22,20,17,0.12)] shadow-[0_8px_30px_-18px_rgba(22,20,17,0.25)]">
       <div className="max-w-[1080px] mx-auto px-6 h-[66px] flex items-center justify-between">
@@ -19,21 +32,15 @@ export const Header: React.FC<HeaderProps> = ({ brandName = 'Moghith B K' }) => 
 
         <nav className="flex items-center gap-6">
           <div className="hidden md:flex items-center gap-6 text-[0.88rem] font-semibold text-[var(--ink-dim)]">
-            <a href="#about" className="hover:text-[var(--ink)] transition-colors">
-              About
-            </a>
-            <a href="#experience" className="hover:text-[var(--ink)] transition-colors">
-              Experience
-            </a>
-            <a href="#projects" className="hover:text-[var(--ink)] transition-colors">
-              Projects
-            </a>
-            <a href="#certificates" className="hover:text-[var(--ink)] transition-colors">
-              Certificates
-            </a>
-            <a href="#contact" className="hover:text-[var(--ink)] transition-colors">
-              Contact
-            </a>
+            {activeOrder.map((key) => {
+              const navItem = SECTION_NAV[key];
+              if (!navItem) return null;
+              return (
+                <a key={key} href={navItem.href} className="hover:text-[var(--ink)] transition-colors">
+                  {navItem.label}
+                </a>
+              );
+            })}
           </div>
 
           <div className="flex items-center gap-3">

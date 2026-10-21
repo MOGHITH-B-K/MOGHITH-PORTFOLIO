@@ -15,6 +15,8 @@ export interface Profile {
   location: string;
   resume: string;
   effects: ProfileEffects;
+  section_order?: string[];
+  sectionOrder?: string[];
   updated_at?: string;
 }
 

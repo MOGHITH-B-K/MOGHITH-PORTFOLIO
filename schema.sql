@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS profiles (
     location TEXT,
     resume TEXT,
     effects JSONB DEFAULT '{"typewriter": true, "slides": true, "blink": true}'::jsonb,
+    section_order TEXT[] DEFAULT ARRAY['about', 'projects', 'experience', 'certificates', 'contact'],
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -104,7 +105,7 @@ CREATE INDEX IF NOT EXISTS idx_certificates_created_at ON certificates (created_
 -- SEED INITIAL PORTFOLIO DATA FOR MOGHITH B K
 -- ============================================================
 
-INSERT INTO profiles (id, name, role, tagline, bio, photo, skills, location, resume, effects)
+INSERT INTO profiles (id, name, role, tagline, bio, photo, skills, location, resume, effects, section_order)
 VALUES (
     'main',
     'Moghith B K',
@@ -117,7 +118,8 @@ When I''m not coding, I''m learning a new tool, exploring cloud technology, or i
     ARRAY['Python', 'React', 'Node.js', 'PostgreSQL', 'Tailwind CSS', 'Git', 'REST APIs', 'Cloud & DevOps'],
     'Chennai, India',
     '',
-    '{"typewriter": true, "slides": true, "blink": true}'::jsonb
+    '{"typewriter": true, "slides": true, "blink": true}'::jsonb,
+    ARRAY['about', 'projects', 'experience', 'certificates', 'contact']
 )
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,

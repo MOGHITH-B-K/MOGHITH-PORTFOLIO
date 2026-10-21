@@ -7,6 +7,13 @@ interface CertificatesProps {
 }
 
 export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
+  // Sort certificates orderly based on assigned admin number, without displaying the number
+  const sortedCertificates = [...certificates].sort((a, b) => {
+    const numA = a.order_num ?? a.orderNum ?? 9999;
+    const numB = b.order_num ?? b.orderNum ?? 9999;
+    return numA - numB;
+  });
+
   return (
     <section id="certificates" className="py-16 border-b border-black/5">
       <div className="max-w-[1080px] mx-auto px-6">
@@ -22,17 +29,17 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
             </h2>
           </div>
           <div className="font-mono text-xs text-[var(--ink-faint)]">
-            {certificates.length} {certificates.length === 1 ? 'certificate' : 'certificates'}
+            {sortedCertificates.length} {sortedCertificates.length === 1 ? 'certificate' : 'certificates'}
           </div>
         </div>
 
-        {certificates.length === 0 ? (
+        {sortedCertificates.length === 0 ? (
           <div className="p-12 text-center border-2 border-dashed border-[var(--border-strong)] rounded-2xl text-[var(--ink-faint)] text-sm">
             No certificates added yet.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {certificates.map((cert) => {
+            {sortedCertificates.map((cert) => {
               const link = (cert.link || '').trim();
               const hasLink = Boolean(link);
 

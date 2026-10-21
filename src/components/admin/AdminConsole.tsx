@@ -114,8 +114,9 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     if (editingExp) {
       updatedList = data.experience.map((x) => (x.id === exp.id ? exp : x));
     } else {
-      updatedList = [exp, ...data.experience];
+      updatedList = [...data.experience, exp];
     }
+    updatedList.sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999));
     const nextData = { ...data, experience: updatedList };
     onDataChange(nextData);
     setExpModalOpen(false);
@@ -145,8 +146,9 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     if (editingEdu) {
       updatedList = data.education.map((x) => (x.id === edu.id ? edu : x));
     } else {
-      updatedList = [edu, ...data.education];
+      updatedList = [...data.education, edu];
     }
+    updatedList.sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999));
     const nextData = { ...data, education: updatedList };
     onDataChange(nextData);
     setEduModalOpen(false);
@@ -176,8 +178,9 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     if (editingProj) {
       updatedList = data.projects.map((x) => (x.id === proj.id ? proj : x));
     } else {
-      updatedList = [proj, ...data.projects];
+      updatedList = [...data.projects, proj];
     }
+    updatedList.sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999));
     const nextData = { ...data, projects: updatedList };
     onDataChange(nextData);
     setProjModalOpen(false);
@@ -207,8 +210,9 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     if (editingCert) {
       updatedList = data.certificates.map((x) => (x.id === cert.id ? cert : x));
     } else {
-      updatedList = [cert, ...data.certificates];
+      updatedList = [...data.certificates, cert];
     }
+    updatedList.sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999));
     const nextData = { ...data, certificates: updatedList };
     onDataChange(nextData);
     setCertModalOpen(false);
@@ -695,14 +699,22 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
+                        <th className="px-4 py-3 w-20 text-center"># Order</th>
                         <th className="px-5 py-3">Role / Period</th>
                         <th className="px-5 py-3">Organisation & Type</th>
                         <th className="px-5 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
-                      {data.experience.map((exp) => (
+                      {[...data.experience]
+                        .sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999))
+                        .map((exp) => (
                         <tr key={exp.id} className="hover:bg-[#faf9f7] transition-colors">
+                          <td className="px-4 py-3.5 text-center">
+                            <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10" title="Order sequence number (hidden on index page)">
+                              {exp.order_num ?? exp.orderNum ?? '-'}
+                            </span>
+                          </td>
                           <td className="px-5 py-3.5">
                             <div className="font-bold text-[var(--ink)]">{exp.role}</div>
                             <div className="text-xs text-[var(--ink-faint)] font-mono">
@@ -784,14 +796,22 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
+                        <th className="px-4 py-3 w-20 text-center"># Order</th>
                         <th className="px-5 py-3">Degree / Period</th>
                         <th className="px-5 py-3">Institution & Grade</th>
                         <th className="px-5 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
-                      {data.education.map((edu) => (
+                      {[...data.education]
+                        .sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999))
+                        .map((edu) => (
                         <tr key={edu.id} className="hover:bg-[#faf9f7] transition-colors">
+                          <td className="px-4 py-3.5 text-center">
+                            <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10" title="Order sequence number (hidden on index page)">
+                              {edu.order_num ?? edu.orderNum ?? '-'}
+                            </span>
+                          </td>
                           <td className="px-5 py-3.5">
                             <div className="font-bold text-[var(--ink)]">{edu.degree}</div>
                             <div className="text-xs text-[var(--ink-faint)] font-mono">
@@ -875,14 +895,22 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
+                        <th className="px-4 py-3 w-20 text-center"># Order</th>
                         <th className="px-5 py-3">Project Title</th>
                         <th className="px-5 py-3">Technologies</th>
                         <th className="px-5 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
-                      {data.projects.map((proj) => (
+                      {[...data.projects]
+                        .sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999))
+                        .map((proj) => (
                         <tr key={proj.id} className="hover:bg-[#faf9f7] transition-colors">
+                          <td className="px-4 py-3.5 text-center">
+                            <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10" title="Order sequence number (hidden on index page)">
+                              {proj.order_num ?? proj.orderNum ?? '-'}
+                            </span>
+                          </td>
                           <td className="px-5 py-3.5">
                             <div className="font-bold text-[var(--ink)] flex items-center gap-2">
                               {proj.image && (
@@ -979,14 +1007,22 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
+                        <th className="px-4 py-3 w-20 text-center"># Order</th>
                         <th className="px-5 py-3">Certificate Title</th>
                         <th className="px-5 py-3">Issuer & Date</th>
                         <th className="px-5 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
-                      {data.certificates.map((cert) => (
+                      {[...data.certificates]
+                        .sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999))
+                        .map((cert) => (
                         <tr key={cert.id} className="hover:bg-[#faf9f7] transition-colors">
+                          <td className="px-4 py-3.5 text-center">
+                            <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10" title="Order sequence number (hidden on index page)">
+                              {cert.order_num ?? cert.orderNum ?? '-'}
+                            </span>
+                          </td>
                           <td className="px-5 py-3.5">
                             <div className="font-bold text-[var(--ink)] flex items-center gap-2">
                               {cert.image && (
@@ -1322,6 +1358,9 @@ function ExperienceModal({
   const [role, setRole] = useState(initialData?.role || '');
   const [org, setOrg] = useState(initialData?.org || '');
   const [type, setType] = useState(initialData?.type || 'Full-time');
+  const [orderNum, setOrderNum] = useState<string>(
+    initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+  );
   const [period, setPeriod] = useState(initialData?.period || '');
   const [location, setLocation] = useState(initialData?.location || '');
   const [description, setDescription] = useState(initialData?.description || initialData?.desc || '');
@@ -1330,6 +1369,9 @@ function ExperienceModal({
     setRole(initialData?.role || '');
     setOrg(initialData?.org || '');
     setType(initialData?.type || 'Full-time');
+    setOrderNum(
+      initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+    );
     setPeriod(initialData?.period || '');
     setLocation(initialData?.location || '');
     setDescription(initialData?.description || initialData?.desc || '');
@@ -1344,7 +1386,9 @@ function ExperienceModal({
       type,
       period: period.trim(),
       location: location.trim(),
-      description: description.trim()
+      description: description.trim(),
+      order_num: orderNum.trim() !== '' ? Number(orderNum) : undefined,
+      orderNum: orderNum.trim() !== '' ? Number(orderNum) : undefined
     });
   };
 
@@ -1384,7 +1428,21 @@ function ExperienceModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Order (#)
+            </label>
+            <input
+              type="number"
+              min="1"
+              value={orderNum}
+              onChange={(e) => setOrderNum(e.target.value)}
+              placeholder="e.g. 1"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+
           <div>
             <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
               Type
@@ -1475,6 +1533,9 @@ function EducationModal({
 }) {
   const [degree, setDegree] = useState(initialData?.degree || '');
   const [institution, setInstitution] = useState(initialData?.institution || '');
+  const [orderNum, setOrderNum] = useState<string>(
+    initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+  );
   const [period, setPeriod] = useState(initialData?.period || '');
   const [grade, setGrade] = useState(initialData?.grade || '');
   const [description, setDescription] = useState(initialData?.description || initialData?.desc || '');
@@ -1482,6 +1543,9 @@ function EducationModal({
   React.useEffect(() => {
     setDegree(initialData?.degree || '');
     setInstitution(initialData?.institution || '');
+    setOrderNum(
+      initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+    );
     setPeriod(initialData?.period || '');
     setGrade(initialData?.grade || '');
     setDescription(initialData?.description || initialData?.desc || '');
@@ -1495,7 +1559,9 @@ function EducationModal({
       institution: institution.trim(),
       period: period.trim(),
       grade: grade.trim(),
-      description: description.trim()
+      description: description.trim(),
+      order_num: orderNum.trim() !== '' ? Number(orderNum) : undefined,
+      orderNum: orderNum.trim() !== '' ? Number(orderNum) : undefined
     });
   };
 
@@ -1533,7 +1599,24 @@ function EducationModal({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Order Number (#)
+            </label>
+            <input
+              type="number"
+              min="1"
+              value={orderNum}
+              onChange={(e) => setOrderNum(e.target.value)}
+              placeholder="e.g. 1, 2, 3..."
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+            <p className="text-[0.65rem] text-[var(--ink-faint)] mt-1">
+              Order sequence (hidden on index)
+            </p>
+          </div>
+
           <div>
             <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
               Period
@@ -1607,6 +1690,9 @@ function ProjectModal({
   onToast: (msg: string) => void;
 }) {
   const [title, setTitle] = useState(initialData?.title || '');
+  const [orderNum, setOrderNum] = useState<string>(
+    initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+  );
   const [description, setDescription] = useState(initialData?.description || initialData?.desc || '');
   const [tech, setTech] = useState(initialData?.tech?.join(', ') || '');
   const [link, setLink] = useState(initialData?.link || '');
@@ -1615,6 +1701,9 @@ function ProjectModal({
 
   React.useEffect(() => {
     setTitle(initialData?.title || '');
+    setOrderNum(
+      initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+    );
     setDescription(initialData?.description || initialData?.desc || '');
     setTech(initialData?.tech?.join(', ') || '');
     setLink(initialData?.link || '');
@@ -1644,7 +1733,9 @@ function ProjectModal({
         .filter(Boolean),
       link: link.trim(),
       repo: repo.trim(),
-      image: image.trim()
+      image: image.trim(),
+      order_num: orderNum.trim() !== '' ? Number(orderNum) : undefined,
+      orderNum: orderNum.trim() !== '' ? Number(orderNum) : undefined
     });
   };
 
@@ -1655,17 +1746,37 @@ function ProjectModal({
       title={initialData ? 'Edit Project' : 'Add Project'}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
-            Project Title
-          </label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <div className="sm:col-span-3">
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Project Title
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              placeholder="e.g. Portfolio & Admin Platform"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Order (#)
+            </label>
+            <input
+              type="number"
+              min="1"
+              value={orderNum}
+              onChange={(e) => setOrderNum(e.target.value)}
+              placeholder="e.g. 1"
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+            <p className="text-[0.65rem] text-[var(--ink-faint)] mt-1">
+              Hidden on index
+            </p>
+          </div>
         </div>
 
         <div>
@@ -1787,6 +1898,9 @@ function CertificateModal({
 }) {
   const [title, setTitle] = useState(initialData?.title || '');
   const [issuer, setIssuer] = useState(initialData?.issuer || '');
+  const [orderNum, setOrderNum] = useState<string>(
+    initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+  );
   const [date, setDate] = useState(initialData?.date || '');
   const [credId, setCredId] = useState(initialData?.cred_id || initialData?.credId || '');
   const [link, setLink] = useState(initialData?.link || '');
@@ -1795,6 +1909,9 @@ function CertificateModal({
   React.useEffect(() => {
     setTitle(initialData?.title || '');
     setIssuer(initialData?.issuer || '');
+    setOrderNum(
+      initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+    );
     setDate(initialData?.date || '');
     setCredId(initialData?.cred_id || initialData?.credId || '');
     setLink(initialData?.link || '');
@@ -1820,7 +1937,9 @@ function CertificateModal({
       date: date.trim(),
       cred_id: credId.trim(),
       link: link.trim(),
-      image: image.trim()
+      image: image.trim(),
+      order_num: orderNum.trim() !== '' ? Number(orderNum) : undefined,
+      orderNum: orderNum.trim() !== '' ? Number(orderNum) : undefined
     });
   };
 
@@ -1858,7 +1977,24 @@ function CertificateModal({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
+              Order Number (#)
+            </label>
+            <input
+              type="number"
+              min="1"
+              value={orderNum}
+              onChange={(e) => setOrderNum(e.target.value)}
+              placeholder="e.g. 1, 2, 3..."
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+            <p className="text-[0.65rem] text-[var(--ink-faint)] mt-1">
+              Order sequence (hidden on index)
+            </p>
+          </div>
+
           <div>
             <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
               Issue Date

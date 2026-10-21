@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS experiences (
     location TEXT,
     link TEXT,
     description TEXT,
+    order_num INTEGER DEFAULT 1,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -40,6 +41,7 @@ CREATE TABLE IF NOT EXISTS educations (
     period TEXT,
     grade TEXT,
     description TEXT,
+    order_num INTEGER DEFAULT 1,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -52,6 +54,7 @@ CREATE TABLE IF NOT EXISTS projects (
     link TEXT,
     repo TEXT,
     image TEXT,
+    order_num INTEGER DEFAULT 1,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -64,6 +67,7 @@ CREATE TABLE IF NOT EXISTS certificates (
     cred_id TEXT,
     link TEXT,
     image TEXT,
+    order_num INTEGER DEFAULT 1,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -134,7 +138,7 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO experiences (id, role, org, type, period, location, link, description)
+INSERT INTO experiences (id, role, org, type, period, location, link, description, order_num)
 VALUES (
     'exp1',
     'Web Development Intern',
@@ -143,22 +147,24 @@ VALUES (
     'Jun 2025 — Aug 2025',
     'Remote',
     '',
-    'Built responsive UI components, integrated RESTful APIs, and improved page speed scores.'
+    'Built responsive UI components, integrated RESTful APIs, and improved page speed scores.',
+    1
 )
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO educations (id, degree, institution, period, grade, description)
+INSERT INTO educations (id, degree, institution, period, grade, description, order_num)
 VALUES (
     'edu1',
     'B.Tech in Computer Science and Engineering',
     'College of Engineering',
     '2022 — 2026',
     'CGPA 8.5',
-    'Focus on web technologies, database systems, and software engineering principles.'
+    'Focus on web technologies, database systems, and software engineering principles.',
+    1
 )
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO projects (id, title, description, tech, link, repo, image)
+INSERT INTO projects (id, title, description, tech, link, repo, image, order_num)
 VALUES (
     'p1',
     'Portfolio & Admin Platform',
@@ -166,11 +172,12 @@ VALUES (
     ARRAY['HTML5', 'CSS3', 'JavaScript', 'Supabase', 'Node.js'],
     '',
     'https://github.com',
-    ''
+    '',
+    1
 )
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO certificates (id, title, issuer, date, cred_id, link, image)
+INSERT INTO certificates (id, title, issuer, date, cred_id, link, image, order_num)
 VALUES (
     'c1',
     'Full-Stack Web Development',
@@ -178,6 +185,7 @@ VALUES (
     'May 2024',
     'ABC-12345',
     'https://coursera.org/verify',
-    ''
+    '',
+    1
 )
 ON CONFLICT (id) DO NOTHING;

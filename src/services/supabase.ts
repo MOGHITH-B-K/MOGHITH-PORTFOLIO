@@ -32,7 +32,9 @@ export const DEFAULTS: PortfolioData = {
       period: 'Jun 2025 — Aug 2025',
       location: 'Remote',
       link: '',
-      description: 'Built responsive UI components, integrated RESTful APIs, and improved page speed scores.'
+      description: 'Built responsive UI components, integrated RESTful APIs, and improved page speed scores.',
+      order_num: 1,
+      orderNum: 1
     }
   ],
   education: [
@@ -42,7 +44,9 @@ export const DEFAULTS: PortfolioData = {
       institution: 'College of Engineering',
       period: '2022 — 2026',
       grade: 'CGPA 8.5',
-      description: 'Focus on web technologies, database systems, and software engineering principles.'
+      description: 'Focus on web technologies, database systems, and software engineering principles.',
+      order_num: 1,
+      orderNum: 1
     }
   ],
   projects: [
@@ -53,7 +57,9 @@ export const DEFAULTS: PortfolioData = {
       tech: ['React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Node.js'],
       link: '',
       repo: 'https://github.com',
-      image: ''
+      image: '',
+      order_num: 1,
+      orderNum: 1
     }
   ],
   certificates: [
@@ -64,7 +70,9 @@ export const DEFAULTS: PortfolioData = {
       date: 'May 2024',
       cred_id: 'ABC-12345',
       link: 'https://coursera.org/verify',
-      image: ''
+      image: '',
+      order_num: 1,
+      orderNum: 1
     }
   ],
   contact: {
@@ -210,21 +218,37 @@ export async function fetchPortfolioFromSupabase(
         }
       : cached.profile;
 
-    const mappedExp: Experience[] = (expRes?.data && expRes.data.length > 0)
+    const rawExpData: Experience[] = (expRes?.data && expRes.data.length > 0)
       ? expRes.data.map((x: any) => ({
           ...x,
-          description: x.description || x.desc || ''
+          description: x.description || x.desc || '',
+          order_num: x.order_num !== undefined && x.order_num !== null ? Number(x.order_num) : (x.orderNum !== undefined && x.orderNum !== null ? Number(x.orderNum) : undefined),
+          orderNum: x.order_num !== undefined && x.order_num !== null ? Number(x.order_num) : (x.orderNum !== undefined && x.orderNum !== null ? Number(x.orderNum) : undefined)
         }))
       : cached.experience;
 
-    const mappedEdu: Education[] = (eduRes?.data && eduRes.data.length > 0)
+    const mappedExp: Experience[] = [...rawExpData].sort((a, b) => {
+      const numA = a.order_num ?? a.orderNum ?? 9999;
+      const numB = b.order_num ?? b.orderNum ?? 9999;
+      return numA - numB;
+    });
+
+    const rawEduData: Education[] = (eduRes?.data && eduRes.data.length > 0)
       ? eduRes.data.map((e: any) => ({
           ...e,
-          description: e.description || e.desc || ''
+          description: e.description || e.desc || '',
+          order_num: e.order_num !== undefined && e.order_num !== null ? Number(e.order_num) : (e.orderNum !== undefined && e.orderNum !== null ? Number(e.orderNum) : undefined),
+          orderNum: e.order_num !== undefined && e.order_num !== null ? Number(e.order_num) : (e.orderNum !== undefined && e.orderNum !== null ? Number(e.orderNum) : undefined)
         }))
       : cached.education;
 
-    const mappedProj: Project[] = (projRes?.data && projRes.data.length > 0)
+    const mappedEdu: Education[] = [...rawEduData].sort((a, b) => {
+      const numA = a.order_num ?? a.orderNum ?? 9999;
+      const numB = b.order_num ?? b.orderNum ?? 9999;
+      return numA - numB;
+    });
+
+    const rawProjData: Project[] = (projRes?.data && projRes.data.length > 0)
       ? projRes.data.map((p: any) => ({
           ...p,
           description: p.description || p.desc || '',
@@ -233,16 +257,32 @@ export async function fetchPortfolioFromSupabase(
             : String(p.tech || '')
                 .split(',')
                 .map((s: string) => s.trim())
-                .filter(Boolean)
+                .filter(Boolean),
+          order_num: p.order_num !== undefined && p.order_num !== null ? Number(p.order_num) : (p.orderNum !== undefined && p.orderNum !== null ? Number(p.orderNum) : undefined),
+          orderNum: p.order_num !== undefined && p.order_num !== null ? Number(p.order_num) : (p.orderNum !== undefined && p.orderNum !== null ? Number(p.orderNum) : undefined)
         }))
       : cached.projects;
 
-    const mappedCert: Certificate[] = (certRes?.data && certRes.data.length > 0)
+    const mappedProj: Project[] = [...rawProjData].sort((a, b) => {
+      const numA = a.order_num ?? a.orderNum ?? 9999;
+      const numB = b.order_num ?? b.orderNum ?? 9999;
+      return numA - numB;
+    });
+
+    const rawCertData: Certificate[] = (certRes?.data && certRes.data.length > 0)
       ? certRes.data.map((c: any) => ({
           ...c,
-          cred_id: c.cred_id || c.credId || ''
+          cred_id: c.cred_id || c.credId || '',
+          order_num: c.order_num !== undefined && c.order_num !== null ? Number(c.order_num) : (c.orderNum !== undefined && c.orderNum !== null ? Number(c.orderNum) : undefined),
+          orderNum: c.order_num !== undefined && c.order_num !== null ? Number(c.order_num) : (c.orderNum !== undefined && c.orderNum !== null ? Number(c.orderNum) : undefined)
         }))
       : cached.certificates;
+
+    const mappedCert: Certificate[] = [...rawCertData].sort((a, b) => {
+      const numA = a.order_num ?? a.orderNum ?? 9999;
+      const numB = b.order_num ?? b.orderNum ?? 9999;
+      return numA - numB;
+    });
 
     const contactData = contactRes?.data;
     const mappedContact: Contact = contactData

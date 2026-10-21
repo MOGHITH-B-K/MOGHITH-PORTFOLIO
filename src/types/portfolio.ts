@@ -28,6 +28,8 @@ export interface Experience {
   link?: string;
   description: string;
   desc?: string;
+  order_num?: number;
+  orderNum?: number;
   created_at?: string;
 }
 
@@ -39,6 +41,8 @@ export interface Education {
   grade?: string;
   description?: string;
   desc?: string;
+  order_num?: number;
+  orderNum?: number;
   created_at?: string;
 }
 
@@ -51,6 +55,8 @@ export interface Project {
   link?: string;
   repo?: string;
   image?: string;
+  order_num?: number;
+  orderNum?: number;
   created_at?: string;
 }
 
@@ -63,6 +69,8 @@ export interface Certificate {
   credId?: string;
   link?: string;
   image?: string;
+  order_num?: number;
+  orderNum?: number;
   created_at?: string;
 }
 

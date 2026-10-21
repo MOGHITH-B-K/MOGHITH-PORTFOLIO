@@ -7,6 +7,12 @@ interface ProjectsProps {
 }
 
 export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
+  const sortedProjects = [...projects].sort((a, b) => {
+    const numA = a.order_num ?? a.orderNum ?? 9999;
+    const numB = b.order_num ?? b.orderNum ?? 9999;
+    return numA - numB;
+  });
+
   return (
     <section id="projects" className="py-16 border-b border-black/5">
       <div className="max-w-[1080px] mx-auto px-6">
@@ -22,17 +28,17 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
             </h2>
           </div>
           <div className="font-mono text-xs text-[var(--ink-faint)]">
-            {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+            {sortedProjects.length} {sortedProjects.length === 1 ? 'project' : 'projects'}
           </div>
         </div>
 
-        {projects.length === 0 ? (
+        {sortedProjects.length === 0 ? (
           <div className="p-12 text-center border-2 border-dashed border-[var(--border-strong)] rounded-2xl text-[var(--ink-faint)] text-sm">
             No projects showcased yet.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-            {projects.map((p) => (
+            {sortedProjects.map((p) => (
               <div
                 key={p.id}
                 className="group bg-white border border-[var(--border)] rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-1.5 hover:shadow-xl hover:border-[var(--border-strong)]"

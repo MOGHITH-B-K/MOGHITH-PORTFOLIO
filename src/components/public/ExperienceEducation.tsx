@@ -8,6 +8,18 @@ interface ExperienceEducationProps {
 }
 
 export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experience, education }) => {
+  const sortedExperience = [...experience].sort((a, b) => {
+    const numA = a.order_num ?? a.orderNum ?? 9999;
+    const numB = b.order_num ?? b.orderNum ?? 9999;
+    return numA - numB;
+  });
+
+  const sortedEducation = [...education].sort((a, b) => {
+    const numA = a.order_num ?? a.orderNum ?? 9999;
+    const numB = b.order_num ?? b.orderNum ?? 9999;
+    return numA - numB;
+  });
+
   return (
     <section id="experience" className="py-16 border-b border-black/5">
       <div className="max-w-[1080px] mx-auto px-6">
@@ -23,7 +35,7 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
             </h2>
           </div>
           <div className="font-mono text-xs text-[var(--ink-faint)]">
-            {experience.length} roles • {education.length} academic entries
+            {sortedExperience.length} roles • {sortedEducation.length} academic entries
           </div>
         </div>
 
@@ -35,13 +47,13 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
               Work History
             </div>
 
-            {experience.length === 0 ? (
+            {sortedExperience.length === 0 ? (
               <div className="p-8 text-center border-2 border-dashed border-[var(--border-strong)] rounded-2xl text-[var(--ink-faint)] text-sm">
                 No experience entries added yet.
               </div>
             ) : (
               <div className="relative pl-8 border-l-2 border-[var(--border)] space-y-9 ml-2">
-                {experience.map((exp) => (
+                {sortedExperience.map((exp) => (
                   <div key={exp.id} className="relative group">
                     {/* Circle marker */}
                     <div className="absolute -left-[39px] top-1.5 w-3.5 h-3.5 rounded-full bg-[var(--bg)] border-[3px] border-[var(--accent)]" />
@@ -89,13 +101,13 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
               Academic Background
             </div>
 
-            {education.length === 0 ? (
+            {sortedEducation.length === 0 ? (
               <div className="p-8 text-center border-2 border-dashed border-[var(--border-strong)] rounded-2xl text-[var(--ink-faint)] text-sm">
                 No education entries added yet.
               </div>
             ) : (
               <div className="space-y-4">
-                {education.map((edu) => (
+                {sortedEducation.map((edu) => (
                   <div
                     key={edu.id}
                     className="relative bg-white border border-[var(--border)] border-t-[3px] border-t-[#707070] rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow"

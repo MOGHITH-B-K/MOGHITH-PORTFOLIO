@@ -80,6 +80,38 @@ export const DEFAULTS: PortfolioData = {
   }
 };
 
+export const PORTFOLIO_CACHE_KEY = 'moghith_portfolio_cache_v2';
+
+export function getCachedPortfolio(): PortfolioData {
+  try {
+    const raw = localStorage.getItem(PORTFOLIO_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.profile && parsed.profile.name) {
+        return {
+          profile: { ...DEFAULTS.profile, ...parsed.profile },
+          experience: Array.isArray(parsed.experience) ? parsed.experience : DEFAULTS.experience,
+          education: Array.isArray(parsed.education) ? parsed.education : DEFAULTS.education,
+          projects: Array.isArray(parsed.projects) ? parsed.projects : DEFAULTS.projects,
+          certificates: Array.isArray(parsed.certificates) ? parsed.certificates : DEFAULTS.certificates,
+          contact: { ...DEFAULTS.contact, ...parsed.contact }
+        };
+      }
+    }
+  } catch (e) {
+    console.warn('Error reading portfolio cache:', e);
+  }
+  return DEFAULTS;
+}
+
+export function saveCachedPortfolio(data: PortfolioData): void {
+  try {
+    localStorage.setItem(PORTFOLIO_CACHE_KEY, JSON.stringify(data));
+  } catch (e) {
+    console.warn('Error saving portfolio cache:', e);
+  }
+}
+
 let clientInstance: SupabaseClient | null = null;
 
 export function getSavedCredentials(): SupabaseConfig {
@@ -107,7 +139,24 @@ export function getSupabaseClient(): SupabaseClient | null {
   const creds = getSavedCredentials();
   if (creds.url && creds.key) {
     try {
-      clientInstance = createClient(creds.url, creds.key);
+      clientInstance = createClient(creds.url, creds.key, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false
+        },
+        global: {
+          headers: {
+            'x-client-info': 'moghith-portfolio'
+          },
+          fetch: (url, options = {}) => {
+            return fetch(url, {
+              ...options,
+              keepalive: true
+            });
+          }
+        }
+      });
       return clientInstance;
     } catch (e) {
       console.warn('Could not initialize Supabase client:', e);
@@ -117,14 +166,18 @@ export function getSupabaseClient(): SupabaseClient | null {
   return null;
 }
 
-export async function fetchPortfolioFromSupabase(): Promise<{ data: PortfolioData; ok: boolean; error?: string }> {
+export async function fetchPortfolioFromSupabase(
+  timeoutMs: number = 6000
+): Promise<{ data: PortfolioData; ok: boolean; error?: string }> {
   const sb = getSupabaseClient();
+  const cached = getCachedPortfolio();
+
   if (!sb) {
-    return { data: DEFAULTS, ok: false, error: 'Supabase credentials missing' };
+    return { data: cached, ok: false, error: 'Supabase credentials missing' };
   }
 
   try {
-    const [profileRes, expRes, eduRes, projRes, certRes, contactRes] = await Promise.all([
+    const queryPromise = Promise.all([
       sb.from('profiles').select('*').eq('id', 'main').maybeSingle(),
       sb.from('experiences').select('*').order('created_at', { ascending: false }),
       sb.from('educations').select('*').order('created_at', { ascending: false }),
@@ -133,22 +186,19 @@ export async function fetchPortfolioFromSupabase(): Promise<{ data: PortfolioDat
       sb.from('contacts').select('*').eq('id', 'main').maybeSingle()
     ]);
 
-    const error =
-      (profileRes.error && profileRes.error.code !== 'PGRST116' && profileRes.error) ||
-      expRes.error ||
-      eduRes.error ||
-      projRes.error ||
-      certRes.error ||
-      (contactRes.error && contactRes.error.code !== 'PGRST116' && contactRes.error);
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Connection timed out')), timeoutMs)
+    );
 
-    if (error) {
-      return { data: DEFAULTS, ok: false, error: error.message };
-    }
+    const [profileRes, expRes, eduRes, projRes, certRes, contactRes] = await Promise.race([
+      queryPromise,
+      timeoutPromise
+    ]);
 
-    const profileData = profileRes.data;
+    const profileData = profileRes?.data;
     const mappedProfile: Profile = profileData
       ? {
-          ...DEFAULTS.profile,
+          ...cached.profile,
           ...profileData,
           skills: Array.isArray(profileData.skills)
             ? profileData.skills
@@ -156,25 +206,25 @@ export async function fetchPortfolioFromSupabase(): Promise<{ data: PortfolioDat
                 .split(',')
                 .map((s: string) => s.trim())
                 .filter(Boolean),
-          effects: profileData.effects || DEFAULTS.profile.effects
+          effects: profileData.effects || cached.profile.effects
         }
-      : DEFAULTS.profile;
+      : cached.profile;
 
-    const mappedExp: Experience[] = (expRes.data && expRes.data.length > 0)
+    const mappedExp: Experience[] = (expRes?.data && expRes.data.length > 0)
       ? expRes.data.map((x: any) => ({
           ...x,
           description: x.description || x.desc || ''
         }))
-      : DEFAULTS.experience;
+      : cached.experience;
 
-    const mappedEdu: Education[] = (eduRes.data && eduRes.data.length > 0)
+    const mappedEdu: Education[] = (eduRes?.data && eduRes.data.length > 0)
       ? eduRes.data.map((e: any) => ({
           ...e,
           description: e.description || e.desc || ''
         }))
-      : DEFAULTS.education;
+      : cached.education;
 
-    const mappedProj: Project[] = (projRes.data && projRes.data.length > 0)
+    const mappedProj: Project[] = (projRes?.data && projRes.data.length > 0)
       ? projRes.data.map((p: any) => ({
           ...p,
           description: p.description || p.desc || '',
@@ -185,37 +235,41 @@ export async function fetchPortfolioFromSupabase(): Promise<{ data: PortfolioDat
                 .map((s: string) => s.trim())
                 .filter(Boolean)
         }))
-      : DEFAULTS.projects;
+      : cached.projects;
 
-    const mappedCert: Certificate[] = (certRes.data && certRes.data.length > 0)
+    const mappedCert: Certificate[] = (certRes?.data && certRes.data.length > 0)
       ? certRes.data.map((c: any) => ({
           ...c,
           cred_id: c.cred_id || c.credId || ''
         }))
-      : DEFAULTS.certificates;
+      : cached.certificates;
 
-    const contactData = contactRes.data;
+    const contactData = contactRes?.data;
     const mappedContact: Contact = contactData
       ? {
-          ...DEFAULTS.contact,
+          ...cached.contact,
           ...contactData,
-          socials: Array.isArray(contactData.socials) ? contactData.socials : DEFAULTS.contact.socials
+          socials: Array.isArray(contactData.socials) ? contactData.socials : cached.contact.socials
         }
-      : DEFAULTS.contact;
+      : cached.contact;
+
+    const combined: PortfolioData = {
+      profile: mappedProfile,
+      experience: mappedExp,
+      education: mappedEdu,
+      projects: mappedProj,
+      certificates: mappedCert,
+      contact: mappedContact
+    };
+
+    saveCachedPortfolio(combined);
 
     return {
-      data: {
-        profile: mappedProfile,
-        experience: mappedExp,
-        education: mappedEdu,
-        projects: mappedProj,
-        certificates: mappedCert,
-        contact: mappedContact
-      },
+      data: combined,
       ok: true
     };
   } catch (err: any) {
-    return { data: DEFAULTS, ok: false, error: err.message || 'Supabase request error' };
+    return { data: cached, ok: false, error: err.message || 'Supabase request error' };
   }
 }
 
@@ -237,7 +291,7 @@ export async function persistItem(
     }
 
     let row = { ...payload };
-    if (table === 'experiences' || table === 'educations' || table === 'projects') {
+    if (table === 'experiences' || table === 'educations' || table === 'projects' || table === 'certificates') {
       if (!row.id) row.id = 'id_' + Math.random().toString(36).slice(2, 11);
     } else if (table === 'profiles' || table === 'contacts') {
       row.id = 'main';
@@ -256,6 +310,14 @@ export function subscribeRealtime(onChange: () => void): () => void {
   const sb = getSupabaseClient();
   if (!sb) return () => {};
 
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  const debouncedOnChange = () => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      onChange();
+    }, 300);
+  };
+
   const tables = ['profiles', 'experiences', 'educations', 'projects', 'certificates', 'contacts'];
   let channel = sb.channel('portfolio-live-react');
 
@@ -264,7 +326,7 @@ export function subscribeRealtime(onChange: () => void): () => void {
       'postgres_changes' as any,
       { event: '*', schema: 'public', table },
       () => {
-        onChange();
+        debouncedOnChange();
       }
     );
   });
@@ -272,6 +334,7 @@ export function subscribeRealtime(onChange: () => void): () => void {
   channel.subscribe();
 
   return () => {
+    if (debounceTimer) clearTimeout(debounceTimer);
     if (channel) {
       sb.removeChannel(channel);
     }

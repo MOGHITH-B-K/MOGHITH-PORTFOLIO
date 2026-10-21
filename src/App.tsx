@@ -5,7 +5,10 @@ import {
   fetchPortfolioFromSupabase,
   subscribeRealtime,
   SESSION_KEY,
-  getSupabaseClient
+  getSupabaseClient,
+  getCachedPortfolio,
+  saveCachedPortfolio,
+  PORTFOLIO_CACHE_KEY
 } from './services/supabase';
 import { Header } from './components/public/Header';
 import { Hero } from './components/public/Hero';
@@ -20,8 +23,10 @@ import { AdminConsole } from './components/admin/AdminConsole';
 import { Toast } from './components/common/Toast';
 
 export const App: React.FC = () => {
-  const [data, setData] = useState<PortfolioData>(DEFAULTS);
-  const [isConnected, setIsConnected] = useState<boolean>(false);
+  const [data, setData] = useState<PortfolioData>(() => getCachedPortfolio());
+  const [isConnected, setIsConnected] = useState<boolean>(() => {
+    return !!localStorage.getItem(PORTFOLIO_CACHE_KEY);
+  });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // View state: 'public' | 'admin'
@@ -133,7 +138,10 @@ export const App: React.FC = () => {
           <AdminConsole
             data={data}
             isConnected={isConnected}
-            onDataChange={(next) => setData(next)}
+            onDataChange={(next) => {
+              setData(next);
+              saveCachedPortfolio(next);
+            }}
             onBackToSite={handleBackToSite}
             onLogout={handleLogout}
             onToast={showToast}

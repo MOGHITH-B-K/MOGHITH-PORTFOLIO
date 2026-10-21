@@ -89,6 +89,13 @@ ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE certificates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
 
+-- Performance indexes for rapid ordering and pagination
+CREATE INDEX IF NOT EXISTS idx_experiences_created_at ON experiences (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_educations_created_at ON educations (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_projects_created_at ON projects (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_certificates_created_at ON certificates (created_at DESC);
+
+
 -- ============================================================
 -- SEED INITIAL PORTFOLIO DATA FOR MOGHITH B K
 -- ============================================================

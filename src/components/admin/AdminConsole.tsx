@@ -26,6 +26,11 @@ import {
 } from '../../types/portfolio';
 import { processImageFile, generateId } from '../../utils/image';
 import {
+  sortByOrder,
+  reorderWithSequentialNumbers,
+  normalizeOrderNumbers
+} from '../../utils/order';
+import {
   persistItem,
   saveCredentials,
   getSavedCredentials,
@@ -44,7 +49,15 @@ interface AdminConsoleProps {
   onTestConnection: () => Promise<boolean>;
 }
 
-type TabType = 'profile' | 'experience' | 'education' | 'projects' | 'certificates' | 'contact' | 'supabase';
+type TabType =
+  | 'profile'
+  | 'sequence'
+  | 'experience'
+  | 'education'
+  | 'projects'
+  | 'certificates'
+  | 'contact'
+  | 'supabase';
 
 export const AdminConsole: React.FC<AdminConsoleProps> = ({
   data,
@@ -110,7 +123,24 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     });
   };
 
-  // Experience Save
+  // Section Showcase Sequence Save
+  const handleSaveSectionSequence = async (newSequence: string[]) => {
+    const updatedProfile: Profile = {
+      ...profileForm,
+      section_order: newSequence,
+      sectionOrder: newSequence
+    };
+    setProfileForm(updatedProfile);
+    const updatedData: PortfolioData = {
+      ...data,
+      profile: updatedProfile
+    };
+    onDataChange(updatedData);
+    onToast('Showcase sequence updated & saved ✓');
+    await persistItem('profiles', updatedProfile);
+  };
+
+  // Experience Save & Order Management
   const handleSaveExperience = async (exp: Experience) => {
     let updatedList: Experience[];
     if (editingExp) {
@@ -118,7 +148,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     } else {
       updatedList = [...data.experience, exp];
     }
-    updatedList.sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999));
+    updatedList = sortByOrder(updatedList);
     const nextData = { ...data, experience: updatedList };
     onDataChange(nextData);
     setExpModalOpen(false);
@@ -133,6 +163,26 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     }
   };
 
+  const handleReorderExperience = async (fromIdx: number, toIdx: number) => {
+    const reordered = reorderWithSequentialNumbers(data.experience, fromIdx, toIdx);
+    const nextData = { ...data, experience: reordered };
+    onDataChange(nextData);
+    onToast('Experience order updated ✓');
+    for (const item of reordered) {
+      await persistItem('experiences', item);
+    }
+  };
+
+  const handleNormalizeExperienceOrder = async () => {
+    const normalized = normalizeOrderNumbers(data.experience);
+    const nextData = { ...data, experience: normalized };
+    onDataChange(nextData);
+    onToast('Experience numbers orderly sequenced 1..N ✓');
+    for (const item of normalized) {
+      await persistItem('experiences', item);
+    }
+  };
+
   const handleDeleteExperience = async (id: string) => {
     if (!confirm('Are you sure you want to delete this experience entry?')) return;
     const nextList = data.experience.filter((x) => x.id !== id);
@@ -142,7 +192,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     onToast('Experience deleted');
   };
 
-  // Education Save
+  // Education Save & Order Management
   const handleSaveEducation = async (edu: Education) => {
     let updatedList: Education[];
     if (editingEdu) {
@@ -150,7 +200,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     } else {
       updatedList = [...data.education, edu];
     }
-    updatedList.sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999));
+    updatedList = sortByOrder(updatedList);
     const nextData = { ...data, education: updatedList };
     onDataChange(nextData);
     setEduModalOpen(false);
@@ -165,6 +215,26 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     }
   };
 
+  const handleReorderEducation = async (fromIdx: number, toIdx: number) => {
+    const reordered = reorderWithSequentialNumbers(data.education, fromIdx, toIdx);
+    const nextData = { ...data, education: reordered };
+    onDataChange(nextData);
+    onToast('Education order updated ✓');
+    for (const item of reordered) {
+      await persistItem('educations', item);
+    }
+  };
+
+  const handleNormalizeEducationOrder = async () => {
+    const normalized = normalizeOrderNumbers(data.education);
+    const nextData = { ...data, education: normalized };
+    onDataChange(nextData);
+    onToast('Education numbers orderly sequenced 1..N ✓');
+    for (const item of normalized) {
+      await persistItem('educations', item);
+    }
+  };
+
   const handleDeleteEducation = async (id: string) => {
     if (!confirm('Are you sure you want to delete this education entry?')) return;
     const nextList = data.education.filter((x) => x.id !== id);
@@ -174,7 +244,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     onToast('Education deleted');
   };
 
-  // Projects Save
+  // Projects Save & Order Management
   const handleSaveProject = async (proj: Project) => {
     let updatedList: Project[];
     if (editingProj) {
@@ -182,7 +252,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     } else {
       updatedList = [...data.projects, proj];
     }
-    updatedList.sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999));
+    updatedList = sortByOrder(updatedList);
     const nextData = { ...data, projects: updatedList };
     onDataChange(nextData);
     setProjModalOpen(false);
@@ -197,6 +267,26 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     }
   };
 
+  const handleReorderProjects = async (fromIdx: number, toIdx: number) => {
+    const reordered = reorderWithSequentialNumbers(data.projects, fromIdx, toIdx);
+    const nextData = { ...data, projects: reordered };
+    onDataChange(nextData);
+    onToast('Projects order updated ✓');
+    for (const item of reordered) {
+      await persistItem('projects', item);
+    }
+  };
+
+  const handleNormalizeProjectsOrder = async () => {
+    const normalized = normalizeOrderNumbers(data.projects);
+    const nextData = { ...data, projects: normalized };
+    onDataChange(nextData);
+    onToast('Projects numbers orderly sequenced 1..N ✓');
+    for (const item of normalized) {
+      await persistItem('projects', item);
+    }
+  };
+
   const handleDeleteProject = async (id: string) => {
     if (!confirm('Are you sure you want to delete this project?')) return;
     const nextList = data.projects.filter((x) => x.id !== id);
@@ -206,7 +296,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     onToast('Project deleted');
   };
 
-  // Certificates Save
+  // Certificates Save & Order Management
   const handleSaveCertificate = async (cert: Certificate) => {
     let updatedList: Certificate[];
     if (editingCert) {
@@ -214,7 +304,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     } else {
       updatedList = [...data.certificates, cert];
     }
-    updatedList.sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999));
+    updatedList = sortByOrder(updatedList);
     const nextData = { ...data, certificates: updatedList };
     onDataChange(nextData);
     setCertModalOpen(false);
@@ -226,6 +316,26 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
       onToast('Certificate saved ✓');
     } else {
       onToast(`Saved locally. Supabase error: ${res.error}`);
+    }
+  };
+
+  const handleReorderCertificates = async (fromIdx: number, toIdx: number) => {
+    const reordered = reorderWithSequentialNumbers(data.certificates, fromIdx, toIdx);
+    const nextData = { ...data, certificates: reordered };
+    onDataChange(nextData);
+    onToast('Certificates order updated ✓');
+    for (const item of reordered) {
+      await persistItem('certificates', item);
+    }
+  };
+
+  const handleNormalizeCertificatesOrder = async () => {
+    const normalized = normalizeOrderNumbers(data.certificates);
+    const nextData = { ...data, certificates: normalized };
+    onDataChange(nextData);
+    onToast('Certificates numbers orderly sequenced 1..N ✓');
+    for (const item of normalized) {
+      await persistItem('certificates', item);
     }
   };
 
@@ -397,6 +507,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
         <div className="max-w-[1080px] mx-auto px-6 flex items-center gap-1">
           {[
             { id: 'profile', label: 'Profile' },
+            { id: 'sequence', label: 'Section Sequence' },
             { id: 'experience', label: 'Experience', count: data.experience.length },
             { id: 'education', label: 'Education', count: data.education.length },
             { id: 'projects', label: 'Projects', count: data.projects.length },
@@ -741,7 +852,235 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           </div>
         )}
 
-        {/* ================= 2. EXPERIENCE TAB ================= */}
+        {/* ================= 2. SECTION SHOWCASE SEQUENCE TAB ================= */}
+        {activeTab === 'sequence' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <h2 className="font-display text-2xl text-[var(--ink)]">
+                  Index Page Section Showcase Sequence
+                </h2>
+                <p className="text-xs sm:text-sm text-[var(--ink-dim)]">
+                  Control the line-by-line sequence in which sections appear on your public index page and header navigation bar.
+                </p>
+              </div>
+
+              {/* Quick Presets */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSaveSectionSequence([
+                      'about',
+                      'projects',
+                      'experience',
+                      'certificates',
+                      'contact'
+                    ])
+                  }
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] bg-white hover:bg-neutral-50 shadow-xs transition-colors"
+                >
+                  Standard Preset
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSaveSectionSequence([
+                      'projects',
+                      'about',
+                      'experience',
+                      'certificates',
+                      'contact'
+                    ])
+                  }
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] bg-white hover:bg-neutral-50 shadow-xs transition-colors"
+                >
+                  Projects First
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSaveSectionSequence([
+                      'experience',
+                      'certificates',
+                      'projects',
+                      'about',
+                      'contact'
+                    ])
+                  }
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] bg-white hover:bg-neutral-50 shadow-xs transition-colors"
+                >
+                  Career & Certs First
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs uppercase tracking-wider font-semibold text-[var(--ink-dim)]">
+                  Current Live Order (#1 to #5)
+                </span>
+                <span className="text-xs text-[var(--ink-faint)]">
+                  Changes save and apply immediately to live page
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {(
+                  profileForm.section_order ||
+                  profileForm.sectionOrder || [
+                    'about',
+                    'projects',
+                    'experience',
+                    'certificates',
+                    'contact'
+                  ]
+                ).map((key, idx, arr) => {
+                  const meta =
+                    {
+                      about: {
+                        label: 'About Me & Skills',
+                        desc: 'Narrative biography and tech stack tags cloud'
+                      },
+                      projects: {
+                        label: 'Featured Projects',
+                        desc: 'Showcase grid of highlighted apps, descriptions, tech stacks, and repo/live links'
+                      },
+                      experience: {
+                        label: 'Experience & Education',
+                        desc: 'Career timeline, work history roles, and academic degrees'
+                      },
+                      certificates: {
+                        label: 'Certificates & Honors',
+                        desc: 'Credentials, licenses, verification links, and thumbnail credentials'
+                      },
+                      contact: {
+                        label: 'Contact & Socials',
+                        desc: 'Direct email, phone, location cards, and clickable social profiles'
+                      }
+                    }[key] || { label: key, desc: '' };
+
+                  return (
+                    <div
+                      key={key}
+                      className="flex items-center justify-between gap-4 p-4 bg-[#faf9f7] border border-[var(--border)] rounded-xl hover:border-[var(--accent)] hover:shadow-xs transition-all"
+                    >
+                      <div className="flex items-center gap-3.5">
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-white font-mono text-sm font-bold text-[var(--accent)] border border-black/10 shadow-xs">
+                          #{idx + 1}
+                        </span>
+                        <div>
+                          <div className="font-bold text-base text-[var(--ink)]">
+                            {meta.label}
+                          </div>
+                          <div className="text-xs text-[var(--ink-dim)]">
+                            {meta.desc}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => {
+                            const order = [
+                              ...(profileForm.section_order ||
+                                profileForm.sectionOrder || [
+                                  'about',
+                                  'projects',
+                                  'experience',
+                                  'certificates',
+                                  'contact'
+                                ])
+                            ];
+                            const temp = order[idx];
+                            order[idx] = order[idx - 1];
+                            order[idx - 1] = temp;
+                            handleSaveSectionSequence(order);
+                          }}
+                          className="p-2 rounded-xl border border-[var(--border)] text-[var(--ink-dim)] bg-white hover:text-[var(--ink)] hover:bg-neutral-100 disabled:opacity-25 disabled:cursor-not-allowed shadow-xs transition-all"
+                          title="Move section higher in sequence"
+                        >
+                          <ArrowUp size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === arr.length - 1}
+                          onClick={() => {
+                            const order = [
+                              ...(profileForm.section_order ||
+                                profileForm.sectionOrder || [
+                                  'about',
+                                  'projects',
+                                  'experience',
+                                  'certificates',
+                                  'contact'
+                                ])
+                            ];
+                            const temp = order[idx];
+                            order[idx] = order[idx + 1];
+                            order[idx + 1] = temp;
+                            handleSaveSectionSequence(order);
+                          }}
+                          className="p-2 rounded-xl border border-[var(--border)] text-[var(--ink-dim)] bg-white hover:text-[var(--ink)] hover:bg-neutral-100 disabled:opacity-25 disabled:cursor-not-allowed shadow-xs transition-all"
+                          title="Move section lower in sequence"
+                        >
+                          <ArrowDown size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Visual Sequence Chain Preview */}
+              <div className="mt-6 pt-5 border-t border-black/5">
+                <div className="font-mono text-[0.68rem] tracking-wider uppercase text-[var(--ink-faint)] font-semibold mb-2">
+                  Preview Flow on Index Page:
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap text-xs">
+                  <span className="px-2.5 py-1 rounded-md bg-[#edecE8] text-[var(--ink-dim)] font-mono font-medium">
+                    Hero Top
+                  </span>
+                  {(
+                    profileForm.section_order ||
+                    profileForm.sectionOrder || [
+                      'about',
+                      'projects',
+                      'experience',
+                      'certificates',
+                      'contact'
+                    ]
+                  ).map((key) => {
+                    const label =
+                      {
+                        about: 'About',
+                        projects: 'Projects',
+                        experience: 'Experience & Edu',
+                        certificates: 'Certificates',
+                        contact: 'Contact'
+                      }[key] || key;
+                    return (
+                      <React.Fragment key={key}>
+                        <span className="text-[var(--ink-faint)]">→</span>
+                        <span className="px-2.5 py-1 rounded-md bg-white border border-[var(--border)] font-semibold text-[var(--accent)] shadow-xs">
+                          {label}
+                        </span>
+                      </React.Fragment>
+                    );
+                  })}
+                  <span className="text-[var(--ink-faint)]">→</span>
+                  <span className="px-2.5 py-1 rounded-md bg-[#edecE8] text-[var(--ink-dim)] font-mono font-medium">
+                    Footer
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= 3. EXPERIENCE TAB ================= */}
         {activeTab === 'experience' && (
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -752,17 +1091,29 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingExp(null);
-                  setExpModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
-              >
-                <Plus size={15} />
-                Add Experience
-              </button>
+              <div className="flex items-center gap-2">
+                {data.experience.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleNormalizeExperienceOrder}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] bg-white hover:bg-neutral-50 shadow-xs transition-colors"
+                    title="Clean and assign sequential order numbers (1, 2, 3...) to all experience entries"
+                  >
+                    Auto-Number 1..{data.experience.length}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingExp(null);
+                    setExpModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+                >
+                  <Plus size={15} />
+                  Add Experience
+                </button>
+              </div>
             </div>
 
             <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
@@ -775,21 +1126,44 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
-                        <th className="px-4 py-3 w-20 text-center"># Order</th>
+                        <th className="px-4 py-3 w-28 text-center"># Order</th>
                         <th className="px-5 py-3">Role / Period</th>
                         <th className="px-5 py-3">Organisation & Type</th>
                         <th className="px-5 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
-                      {[...data.experience]
-                        .sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999))
-                        .map((exp) => (
+                      {sortByOrder(data.experience).map((exp, idx, arr) => (
                         <tr key={exp.id} className="hover:bg-[#faf9f7] transition-colors">
-                          <td className="px-4 py-3.5 text-center">
-                            <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10" title="Order sequence number (hidden on index page)">
-                              {exp.order_num ?? exp.orderNum ?? '-'}
-                            </span>
+                          <td className="px-4 py-3 text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <span
+                                className="inline-flex items-center justify-center min-w-[32px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10"
+                                title="Order sequence number (hidden on index page)"
+                              >
+                                #{exp.order_num ?? exp.orderNum ?? idx + 1}
+                              </span>
+                              <div className="flex flex-col">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleReorderExperience(idx, idx - 1)}
+                                  className="p-0.5 rounded text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-200 disabled:opacity-20 disabled:hover:bg-transparent transition-colors"
+                                  title="Move line up"
+                                >
+                                  <ArrowUp size={11} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === arr.length - 1}
+                                  onClick={() => handleReorderExperience(idx, idx + 1)}
+                                  className="p-0.5 rounded text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-200 disabled:opacity-20 disabled:hover:bg-transparent transition-colors"
+                                  title="Move line down"
+                                >
+                                  <ArrowDown size={11} />
+                                </button>
+                              </div>
+                            </div>
                           </td>
                           <td className="px-5 py-3.5">
                             <div className="font-bold text-[var(--ink)]">{exp.role}</div>
@@ -849,17 +1223,29 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingEdu(null);
-                  setEduModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
-              >
-                <Plus size={15} />
-                Add Education
-              </button>
+              <div className="flex items-center gap-2">
+                {data.education.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleNormalizeEducationOrder}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] bg-white hover:bg-neutral-50 shadow-xs transition-colors"
+                    title="Clean and assign sequential order numbers (1, 2, 3...) to all education entries"
+                  >
+                    Auto-Number 1..{data.education.length}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingEdu(null);
+                    setEduModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+                >
+                  <Plus size={15} />
+                  Add Education
+                </button>
+              </div>
             </div>
 
             <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
@@ -872,21 +1258,44 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
-                        <th className="px-4 py-3 w-20 text-center"># Order</th>
+                        <th className="px-4 py-3 w-28 text-center"># Order</th>
                         <th className="px-5 py-3">Degree / Period</th>
                         <th className="px-5 py-3">Institution & Grade</th>
                         <th className="px-5 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
-                      {[...data.education]
-                        .sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999))
-                        .map((edu) => (
+                      {sortByOrder(data.education).map((edu, idx, arr) => (
                         <tr key={edu.id} className="hover:bg-[#faf9f7] transition-colors">
-                          <td className="px-4 py-3.5 text-center">
-                            <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10" title="Order sequence number (hidden on index page)">
-                              {edu.order_num ?? edu.orderNum ?? '-'}
-                            </span>
+                          <td className="px-4 py-3 text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <span
+                                className="inline-flex items-center justify-center min-w-[32px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10"
+                                title="Order sequence number (hidden on index page)"
+                              >
+                                #{edu.order_num ?? edu.orderNum ?? idx + 1}
+                              </span>
+                              <div className="flex flex-col">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleReorderEducation(idx, idx - 1)}
+                                  className="p-0.5 rounded text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-200 disabled:opacity-20 disabled:hover:bg-transparent transition-colors"
+                                  title="Move line up"
+                                >
+                                  <ArrowUp size={11} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === arr.length - 1}
+                                  onClick={() => handleReorderEducation(idx, idx + 1)}
+                                  className="p-0.5 rounded text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-200 disabled:opacity-20 disabled:hover:bg-transparent transition-colors"
+                                  title="Move line down"
+                                >
+                                  <ArrowDown size={11} />
+                                </button>
+                              </div>
+                            </div>
                           </td>
                           <td className="px-5 py-3.5">
                             <div className="font-bold text-[var(--ink)]">{edu.degree}</div>
@@ -948,17 +1357,29 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingProj(null);
-                  setProjModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
-              >
-                <Plus size={15} />
-                Add Project
-              </button>
+              <div className="flex items-center gap-2">
+                {data.projects.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleNormalizeProjectsOrder}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] bg-white hover:bg-neutral-50 shadow-xs transition-colors"
+                    title="Clean and assign sequential order numbers (1, 2, 3...) to all project entries"
+                  >
+                    Auto-Number 1..{data.projects.length}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingProj(null);
+                    setProjModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+                >
+                  <Plus size={15} />
+                  Add Project
+                </button>
+              </div>
             </div>
 
             <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
@@ -971,21 +1392,44 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
-                        <th className="px-4 py-3 w-20 text-center"># Order</th>
+                        <th className="px-4 py-3 w-28 text-center"># Order</th>
                         <th className="px-5 py-3">Project Title</th>
                         <th className="px-5 py-3">Technologies</th>
                         <th className="px-5 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
-                      {[...data.projects]
-                        .sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999))
-                        .map((proj) => (
+                      {sortByOrder(data.projects).map((proj, idx, arr) => (
                         <tr key={proj.id} className="hover:bg-[#faf9f7] transition-colors">
-                          <td className="px-4 py-3.5 text-center">
-                            <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10" title="Order sequence number (hidden on index page)">
-                              {proj.order_num ?? proj.orderNum ?? '-'}
-                            </span>
+                          <td className="px-4 py-3 text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <span
+                                className="inline-flex items-center justify-center min-w-[32px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10"
+                                title="Order sequence number (hidden on index page)"
+                              >
+                                #{proj.order_num ?? proj.orderNum ?? idx + 1}
+                              </span>
+                              <div className="flex flex-col">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleReorderProjects(idx, idx - 1)}
+                                  className="p-0.5 rounded text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-200 disabled:opacity-20 disabled:hover:bg-transparent transition-colors"
+                                  title="Move line up"
+                                >
+                                  <ArrowUp size={11} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === arr.length - 1}
+                                  onClick={() => handleReorderProjects(idx, idx + 1)}
+                                  className="p-0.5 rounded text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-200 disabled:opacity-20 disabled:hover:bg-transparent transition-colors"
+                                  title="Move line down"
+                                >
+                                  <ArrowDown size={11} />
+                                </button>
+                              </div>
+                            </div>
                           </td>
                           <td className="px-5 py-3.5">
                             <div className="font-bold text-[var(--ink)] flex items-center gap-2">
@@ -1060,17 +1504,29 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingCert(null);
-                  setCertModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
-              >
-                <Plus size={15} />
-                Add Certificate
-              </button>
+              <div className="flex items-center gap-2">
+                {data.certificates.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleNormalizeCertificatesOrder}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] bg-white hover:bg-neutral-50 shadow-xs transition-colors"
+                    title="Clean and assign sequential order numbers (1, 2, 3...) to all certificates line by line"
+                  >
+                    Auto-Number 1..{data.certificates.length}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCert(null);
+                    setCertModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
+                >
+                  <Plus size={15} />
+                  Add Certificate
+                </button>
+              </div>
             </div>
 
             <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
@@ -1083,21 +1539,44 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   <table className="w-full text-left text-sm border-collapse">
                     <thead>
                       <tr className="bg-[#edecE8] border-b border-[var(--border)] text-[0.68rem] font-mono tracking-wider uppercase text-[var(--ink-faint)]">
-                        <th className="px-4 py-3 w-20 text-center"># Order</th>
+                        <th className="px-4 py-3 w-28 text-center"># Order</th>
                         <th className="px-5 py-3">Certificate Title</th>
                         <th className="px-5 py-3">Issuer & Date</th>
                         <th className="px-5 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
-                      {[...data.certificates]
-                        .sort((a, b) => (a.order_num ?? a.orderNum ?? 9999) - (b.order_num ?? b.orderNum ?? 9999))
-                        .map((cert) => (
+                      {sortByOrder(data.certificates).map((cert, idx, arr) => (
                         <tr key={cert.id} className="hover:bg-[#faf9f7] transition-colors">
-                          <td className="px-4 py-3.5 text-center">
-                            <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10" title="Order sequence number (hidden on index page)">
-                              {cert.order_num ?? cert.orderNum ?? '-'}
-                            </span>
+                          <td className="px-4 py-3 text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <span
+                                className="inline-flex items-center justify-center min-w-[32px] h-7 px-2 rounded-lg bg-[#edecE8] font-mono text-xs font-bold text-[var(--accent)] border border-black/10"
+                                title="Order sequence number (hidden on index page)"
+                              >
+                                #{cert.order_num ?? cert.orderNum ?? idx + 1}
+                              </span>
+                              <div className="flex flex-col">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleReorderCertificates(idx, idx - 1)}
+                                  className="p-0.5 rounded text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-200 disabled:opacity-20 disabled:hover:bg-transparent transition-colors"
+                                  title="Move line up"
+                                >
+                                  <ArrowUp size={11} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === arr.length - 1}
+                                  onClick={() => handleReorderCertificates(idx, idx + 1)}
+                                  className="p-0.5 rounded text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-neutral-200 disabled:opacity-20 disabled:hover:bg-transparent transition-colors"
+                                  title="Move line down"
+                                >
+                                  <ArrowDown size={11} />
+                                </button>
+                              </div>
+                            </div>
                           </td>
                           <td className="px-5 py-3.5">
                             <div className="font-bold text-[var(--ink)] flex items-center gap-2">
@@ -1377,6 +1856,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           setEditingExp(null);
         }}
         initialData={editingExp}
+        defaultOrderNum={data.experience.length + 1}
         onSave={handleSaveExperience}
       />
 
@@ -1388,6 +1868,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           setEditingEdu(null);
         }}
         initialData={editingEdu}
+        defaultOrderNum={data.education.length + 1}
         onSave={handleSaveEducation}
       />
 
@@ -1399,6 +1880,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           setEditingProj(null);
         }}
         initialData={editingProj}
+        defaultOrderNum={data.projects.length + 1}
         onSave={handleSaveProject}
         onToast={onToast}
       />
@@ -1411,6 +1893,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           setEditingCert(null);
         }}
         initialData={editingCert}
+        defaultOrderNum={data.certificates.length + 1}
         onSave={handleSaveCertificate}
         onToast={onToast}
       />
@@ -1424,18 +1907,24 @@ function ExperienceModal({
   isOpen,
   onClose,
   initialData,
+  defaultOrderNum = 1,
   onSave
 }: {
   isOpen: boolean;
   onClose: () => void;
   initialData: Experience | null;
+  defaultOrderNum?: number;
   onSave: (exp: Experience) => void;
 }) {
   const [role, setRole] = useState(initialData?.role || '');
   const [org, setOrg] = useState(initialData?.org || '');
   const [type, setType] = useState(initialData?.type || 'Full-time');
   const [orderNum, setOrderNum] = useState<string>(
-    initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+    initialData?.order_num !== undefined
+      ? String(initialData.order_num)
+      : initialData?.orderNum !== undefined
+      ? String(initialData.orderNum)
+      : String(defaultOrderNum)
   );
   const [period, setPeriod] = useState(initialData?.period || '');
   const [location, setLocation] = useState(initialData?.location || '');
@@ -1446,12 +1935,16 @@ function ExperienceModal({
     setOrg(initialData?.org || '');
     setType(initialData?.type || 'Full-time');
     setOrderNum(
-      initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+      initialData?.order_num !== undefined
+        ? String(initialData.order_num)
+        : initialData?.orderNum !== undefined
+        ? String(initialData.orderNum)
+        : String(defaultOrderNum)
     );
     setPeriod(initialData?.period || '');
     setLocation(initialData?.location || '');
     setDescription(initialData?.description || initialData?.desc || '');
-  }, [initialData]);
+  }, [initialData, defaultOrderNum]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1507,16 +2000,19 @@ function ExperienceModal({
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
-              Order (#)
+              Order Number (#)
             </label>
             <input
               type="number"
               min="1"
               value={orderNum}
               onChange={(e) => setOrderNum(e.target.value)}
-              placeholder="e.g. 1"
+              placeholder={`e.g. ${defaultOrderNum}`}
               className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
             />
+            <p className="text-[0.65rem] text-[var(--ink-faint)] mt-1">
+              Line-by-line order (1 = first). Hidden on index.
+            </p>
           </div>
 
           <div>
@@ -1600,17 +2096,23 @@ function EducationModal({
   isOpen,
   onClose,
   initialData,
+  defaultOrderNum = 1,
   onSave
 }: {
   isOpen: boolean;
   onClose: () => void;
   initialData: Education | null;
+  defaultOrderNum?: number;
   onSave: (edu: Education) => void;
 }) {
   const [degree, setDegree] = useState(initialData?.degree || '');
   const [institution, setInstitution] = useState(initialData?.institution || '');
   const [orderNum, setOrderNum] = useState<string>(
-    initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+    initialData?.order_num !== undefined
+      ? String(initialData.order_num)
+      : initialData?.orderNum !== undefined
+      ? String(initialData.orderNum)
+      : String(defaultOrderNum)
   );
   const [period, setPeriod] = useState(initialData?.period || '');
   const [grade, setGrade] = useState(initialData?.grade || '');
@@ -1620,12 +2122,16 @@ function EducationModal({
     setDegree(initialData?.degree || '');
     setInstitution(initialData?.institution || '');
     setOrderNum(
-      initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+      initialData?.order_num !== undefined
+        ? String(initialData.order_num)
+        : initialData?.orderNum !== undefined
+        ? String(initialData.orderNum)
+        : String(defaultOrderNum)
     );
     setPeriod(initialData?.period || '');
     setGrade(initialData?.grade || '');
     setDescription(initialData?.description || initialData?.desc || '');
-  }, [initialData]);
+  }, [initialData, defaultOrderNum]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1685,11 +2191,11 @@ function EducationModal({
               min="1"
               value={orderNum}
               onChange={(e) => setOrderNum(e.target.value)}
-              placeholder="e.g. 1, 2, 3..."
+              placeholder={`e.g. ${defaultOrderNum}`}
               className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
             />
             <p className="text-[0.65rem] text-[var(--ink-faint)] mt-1">
-              Order sequence (hidden on index)
+              Line-by-line order (1 = first). Hidden on index.
             </p>
           </div>
 
@@ -1756,18 +2262,24 @@ function ProjectModal({
   isOpen,
   onClose,
   initialData,
+  defaultOrderNum = 1,
   onSave,
   onToast
 }: {
   isOpen: boolean;
   onClose: () => void;
   initialData: Project | null;
+  defaultOrderNum?: number;
   onSave: (proj: Project) => void;
   onToast: (msg: string) => void;
 }) {
   const [title, setTitle] = useState(initialData?.title || '');
   const [orderNum, setOrderNum] = useState<string>(
-    initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+    initialData?.order_num !== undefined
+      ? String(initialData.order_num)
+      : initialData?.orderNum !== undefined
+      ? String(initialData.orderNum)
+      : String(defaultOrderNum)
   );
   const [description, setDescription] = useState(initialData?.description || initialData?.desc || '');
   const [tech, setTech] = useState(initialData?.tech?.join(', ') || '');
@@ -1778,14 +2290,18 @@ function ProjectModal({
   React.useEffect(() => {
     setTitle(initialData?.title || '');
     setOrderNum(
-      initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+      initialData?.order_num !== undefined
+        ? String(initialData.order_num)
+        : initialData?.orderNum !== undefined
+        ? String(initialData.orderNum)
+        : String(defaultOrderNum)
     );
     setDescription(initialData?.description || initialData?.desc || '');
     setTech(initialData?.tech?.join(', ') || '');
     setLink(initialData?.link || '');
     setRepo(initialData?.repo || '');
     setImage(initialData?.image || '');
-  }, [initialData]);
+  }, [initialData, defaultOrderNum]);
 
   const handleImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1839,18 +2355,18 @@ function ProjectModal({
 
           <div>
             <label className="block text-xs font-bold uppercase text-[var(--ink)] mb-1">
-              Order (#)
+              Order Number (#)
             </label>
             <input
               type="number"
               min="1"
               value={orderNum}
               onChange={(e) => setOrderNum(e.target.value)}
-              placeholder="e.g. 1"
+              placeholder={`e.g. ${defaultOrderNum}`}
               className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
             />
             <p className="text-[0.65rem] text-[var(--ink-faint)] mt-1">
-              Hidden on index
+              Line-by-line order (1 = first). Hidden on index.
             </p>
           </div>
         </div>
@@ -1963,19 +2479,25 @@ function CertificateModal({
   isOpen,
   onClose,
   initialData,
+  defaultOrderNum = 1,
   onSave,
   onToast
 }: {
   isOpen: boolean;
   onClose: () => void;
   initialData: Certificate | null;
+  defaultOrderNum?: number;
   onSave: (cert: Certificate) => void;
   onToast: (msg: string) => void;
 }) {
   const [title, setTitle] = useState(initialData?.title || '');
   const [issuer, setIssuer] = useState(initialData?.issuer || '');
   const [orderNum, setOrderNum] = useState<string>(
-    initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+    initialData?.order_num !== undefined
+      ? String(initialData.order_num)
+      : initialData?.orderNum !== undefined
+      ? String(initialData.orderNum)
+      : String(defaultOrderNum)
   );
   const [date, setDate] = useState(initialData?.date || '');
   const [credId, setCredId] = useState(initialData?.cred_id || initialData?.credId || '');
@@ -1986,13 +2508,17 @@ function CertificateModal({
     setTitle(initialData?.title || '');
     setIssuer(initialData?.issuer || '');
     setOrderNum(
-      initialData?.order_num !== undefined ? String(initialData.order_num) : (initialData?.orderNum !== undefined ? String(initialData.orderNum) : '')
+      initialData?.order_num !== undefined
+        ? String(initialData.order_num)
+        : initialData?.orderNum !== undefined
+        ? String(initialData.orderNum)
+        : String(defaultOrderNum)
     );
     setDate(initialData?.date || '');
     setCredId(initialData?.cred_id || initialData?.credId || '');
     setLink(initialData?.link || '');
     setImage(initialData?.image || '');
-  }, [initialData]);
+  }, [initialData, defaultOrderNum]);
 
   const handleImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -2063,11 +2589,11 @@ function CertificateModal({
               min="1"
               value={orderNum}
               onChange={(e) => setOrderNum(e.target.value)}
-              placeholder="e.g. 1, 2, 3..."
+              placeholder={`e.g. ${defaultOrderNum}`}
               className="w-full px-3.5 py-2 rounded-xl border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--accent)]"
             />
             <p className="text-[0.65rem] text-[var(--ink-faint)] mt-1">
-              Order sequence (hidden on index)
+              Line-by-line order (1 = first). Hidden on index.
             </p>
           </div>
 

@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { PortfolioData, Profile, Experience, Education, Project, Certificate, Contact, SupabaseConfig } from '../types/portfolio';
+import { sortByOrder } from '../utils/order';
 
 export const CONFIG_KEY = 'moghith_sb_credentials_v1';
 export const ADMIN_PW = '2005';
@@ -99,10 +100,10 @@ export function getCachedPortfolio(): PortfolioData {
       if (parsed && parsed.profile && parsed.profile.name) {
         return {
           profile: { ...DEFAULTS.profile, ...parsed.profile },
-          experience: Array.isArray(parsed.experience) ? parsed.experience : DEFAULTS.experience,
-          education: Array.isArray(parsed.education) ? parsed.education : DEFAULTS.education,
-          projects: Array.isArray(parsed.projects) ? parsed.projects : DEFAULTS.projects,
-          certificates: Array.isArray(parsed.certificates) ? parsed.certificates : DEFAULTS.certificates,
+          experience: Array.isArray(parsed.experience) ? sortByOrder(parsed.experience) : DEFAULTS.experience,
+          education: Array.isArray(parsed.education) ? sortByOrder(parsed.education) : DEFAULTS.education,
+          projects: Array.isArray(parsed.projects) ? sortByOrder(parsed.projects) : DEFAULTS.projects,
+          certificates: Array.isArray(parsed.certificates) ? sortByOrder(parsed.certificates) : DEFAULTS.certificates,
           contact: { ...DEFAULTS.contact, ...parsed.contact }
         };
       }
@@ -229,11 +230,7 @@ export async function fetchPortfolioFromSupabase(
         }))
       : cached.experience;
 
-    const mappedExp: Experience[] = [...rawExpData].sort((a, b) => {
-      const numA = a.order_num ?? a.orderNum ?? 9999;
-      const numB = b.order_num ?? b.orderNum ?? 9999;
-      return numA - numB;
-    });
+    const mappedExp: Experience[] = sortByOrder(rawExpData);
 
     const rawEduData: Education[] = (eduRes?.data && eduRes.data.length > 0)
       ? eduRes.data.map((e: any) => ({
@@ -244,11 +241,7 @@ export async function fetchPortfolioFromSupabase(
         }))
       : cached.education;
 
-    const mappedEdu: Education[] = [...rawEduData].sort((a, b) => {
-      const numA = a.order_num ?? a.orderNum ?? 9999;
-      const numB = b.order_num ?? b.orderNum ?? 9999;
-      return numA - numB;
-    });
+    const mappedEdu: Education[] = sortByOrder(rawEduData);
 
     const rawProjData: Project[] = (projRes?.data && projRes.data.length > 0)
       ? projRes.data.map((p: any) => ({
@@ -265,11 +258,7 @@ export async function fetchPortfolioFromSupabase(
         }))
       : cached.projects;
 
-    const mappedProj: Project[] = [...rawProjData].sort((a, b) => {
-      const numA = a.order_num ?? a.orderNum ?? 9999;
-      const numB = b.order_num ?? b.orderNum ?? 9999;
-      return numA - numB;
-    });
+    const mappedProj: Project[] = sortByOrder(rawProjData);
 
     const rawCertData: Certificate[] = (certRes?.data && certRes.data.length > 0)
       ? certRes.data.map((c: any) => ({
@@ -280,11 +269,7 @@ export async function fetchPortfolioFromSupabase(
         }))
       : cached.certificates;
 
-    const mappedCert: Certificate[] = [...rawCertData].sort((a, b) => {
-      const numA = a.order_num ?? a.orderNum ?? 9999;
-      const numB = b.order_num ?? b.orderNum ?? 9999;
-      return numA - numB;
-    });
+    const mappedCert: Certificate[] = sortByOrder(rawCertData);
 
     const contactData = contactRes?.data;
     const mappedContact: Contact = contactData
@@ -333,6 +318,8 @@ export async function persistItem(
     }
 
     let row = { ...payload };
+
+    // Standardize IDs
     if (table === 'experiences' || table === 'educations' || table === 'projects' || table === 'certificates') {
       if (!row.id) row.id = 'id_' + Math.random().toString(36).slice(2, 11);
     } else if (table === 'profiles' || table === 'contacts') {
@@ -340,7 +327,37 @@ export async function persistItem(
       row.updated_at = new Date().toISOString();
     }
 
-    const { error } = await sb.from(table).upsert(row);
+    // Sanitize schema keys to prevent PostgREST unknown-column rejection
+    if (row.orderNum !== undefined) {
+      if (row.order_num === undefined) row.order_num = row.orderNum;
+      delete row.orderNum;
+    }
+    if (row.credId !== undefined) {
+      if (row.cred_id === undefined) row.cred_id = row.credId;
+      delete row.credId;
+    }
+    if (row.sectionOrder !== undefined) {
+      if (row.section_order === undefined) row.section_order = row.sectionOrder;
+      delete row.sectionOrder;
+    }
+    if (row.desc !== undefined) {
+      delete row.desc;
+    }
+
+    let { error } = await sb.from(table).upsert(row);
+
+    // Resilient fallback if table does not yet have order_num or section_order in remote DB
+    if (error && (error.message.includes('order_num') || error.message.includes('section_order'))) {
+      const fallbackRow = { ...row };
+      delete fallbackRow.order_num;
+      delete fallbackRow.section_order;
+      const retry = await sb.from(table).upsert(fallbackRow);
+      if (!retry.error) {
+        return { ok: true };
+      }
+      error = retry.error;
+    }
+
     if (error) throw error;
     return { ok: true };
   } catch (err: any) {

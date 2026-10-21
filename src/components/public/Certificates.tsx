@@ -1,6 +1,7 @@
 import React from 'react';
 import { Award, ExternalLink } from 'lucide-react';
 import { Certificate } from '../../types/portfolio';
+import { sortByOrder } from '../../utils/order';
 
 interface CertificatesProps {
   certificates: Certificate[];
@@ -8,11 +9,7 @@ interface CertificatesProps {
 
 export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
   // Sort certificates orderly based on assigned admin number, without displaying the number
-  const sortedCertificates = [...certificates].sort((a, b) => {
-    const numA = a.order_num ?? a.orderNum ?? 9999;
-    const numB = b.order_num ?? b.orderNum ?? 9999;
-    return numA - numB;
-  });
+  const sortedCertificates = sortByOrder(certificates);
 
   return (
     <section id="certificates" className="py-16 border-b border-black/5">

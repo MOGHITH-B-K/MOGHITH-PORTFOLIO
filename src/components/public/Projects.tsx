@@ -1,17 +1,14 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Project } from '../../types/portfolio';
+import { sortByOrder } from '../../utils/order';
 
 interface ProjectsProps {
   projects: Project[];
 }
 
 export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
-  const sortedProjects = [...projects].sort((a, b) => {
-    const numA = a.order_num ?? a.orderNum ?? 9999;
-    const numB = b.order_num ?? b.orderNum ?? 9999;
-    return numA - numB;
-  });
+  const sortedProjects = sortByOrder(projects);
 
   return (
     <section id="projects" className="py-16 border-b border-black/5">

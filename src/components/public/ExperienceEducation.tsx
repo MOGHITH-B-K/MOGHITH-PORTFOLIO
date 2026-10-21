@@ -1,6 +1,7 @@
 import React from 'react';
 import { MapPin } from 'lucide-react';
 import { Experience, Education } from '../../types/portfolio';
+import { sortByOrder } from '../../utils/order';
 
 interface ExperienceEducationProps {
   experience: Experience[];
@@ -8,17 +9,8 @@ interface ExperienceEducationProps {
 }
 
 export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experience, education }) => {
-  const sortedExperience = [...experience].sort((a, b) => {
-    const numA = a.order_num ?? a.orderNum ?? 9999;
-    const numB = b.order_num ?? b.orderNum ?? 9999;
-    return numA - numB;
-  });
-
-  const sortedEducation = [...education].sort((a, b) => {
-    const numA = a.order_num ?? a.orderNum ?? 9999;
-    const numB = b.order_num ?? b.orderNum ?? 9999;
-    return numA - numB;
-  });
+  const sortedExperience = sortByOrder(experience);
+  const sortedEducation = sortByOrder(education);
 
   return (
     <section id="experience" className="py-16 border-b border-black/5">

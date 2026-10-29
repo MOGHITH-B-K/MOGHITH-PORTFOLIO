@@ -12,7 +12,12 @@ import {
   AlertTriangle,
   Sparkles,
   ArrowUp,
-  ArrowDown
+  ArrowDown,
+  RefreshCw,
+  Copy,
+  Check,
+  ShieldCheck,
+  Zap
 } from 'lucide-react';
 import {
   PortfolioData,
@@ -36,6 +41,10 @@ import {
   persistItem,
   saveCredentials,
   getSavedCredentials,
+  testSupabaseConnectivity,
+  ConnectionDiagnostic,
+  syncAllToSupabase,
+  PRODUCTION_CONFIG,
   ADMIN_PW,
   SESSION_KEY
 } from '../../services/supabase';
@@ -83,6 +92,10 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   });
 
   const [supabaseForm, setSupabaseForm] = useState<SupabaseConfig>(getSavedCredentials());
+  const [diagnostic, setDiagnostic] = useState<ConnectionDiagnostic | null>(null);
+  const [isDiagnosing, setIsDiagnosing] = useState(false);
+  const [isSyncingAll, setIsSyncingAll] = useState(false);
+  const [copiedSchema, setCopiedSchema] = useState(false);
 
   // Modal states
   const [expModalOpen, setExpModalOpen] = useState(false);
@@ -387,8 +400,99 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const ok = await onTestConnection();
     if (ok) {
       onToast('Connected & synced with Supabase ✓');
+      const diagRes = await testSupabaseConnectivity();
+      setDiagnostic(diagRes);
     } else {
       onToast('Connection failed. Please check URL and Key.');
+    }
+  };
+
+  // Run live database diagnostics & measure latency
+  const handleRunDiagnostic = async () => {
+    setIsDiagnosing(true);
+    onToast('Testing Supabase connectivity & schema latency...');
+    try {
+      const res = await testSupabaseConnectivity();
+      setDiagnostic(res);
+      if (res.ok) {
+        onToast(`Connection healthy! Roundtrip latency: ${res.latencyMs}ms ✓`);
+      } else {
+        onToast(`Diagnostic warning: ${res.error || 'Some tables missing'}`);
+      }
+    } catch (e: any) {
+      onToast(`Diagnostic failed: ${e.message}`);
+    } finally {
+      setIsDiagnosing(false);
+    }
+  };
+
+  // Switch to verified production database
+  const handleUseProductionDB = async () => {
+    setSupabaseForm(PRODUCTION_CONFIG);
+    saveCredentials(PRODUCTION_CONFIG);
+    onToast('Connecting to verified production database...');
+    const ok = await onTestConnection();
+    if (ok) {
+      onToast('Connected to verified live Supabase database ✓');
+      const diagRes = await testSupabaseConnectivity();
+      setDiagnostic(diagRes);
+    } else {
+      onToast('Switched credentials. Try testing connection again.');
+    }
+  };
+
+  // Sync all local data to Supabase database
+  const handleSyncAllToSupabase = async () => {
+    setIsSyncingAll(true);
+    onToast('Storing all local portfolio records to database...');
+    try {
+      const res = await syncAllToSupabase(data);
+      if (res.ok) {
+        onToast(`Successfully stored all ${res.count} records to database ✓`);
+      } else {
+        onToast(`Stored ${res.count} records. Error: ${res.error}`);
+      }
+    } catch (e: any) {
+      onToast(`Failed to store records: ${e.message}`);
+    } finally {
+      setIsSyncingAll(false);
+    }
+  };
+
+  // Copy SQL Schema
+  const handleCopySchema = async () => {
+    try {
+      const schemaText = `-- Supabase Table Schema & Policies for Moghith Portfolio
+CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY DEFAULT 'main', name TEXT NOT NULL, role TEXT, tagline TEXT, bio TEXT, photo TEXT, skills TEXT[], location TEXT, resume TEXT, effects JSONB, section_order TEXT[], updated_at TIMESTAMPTZ DEFAULT NOW());
+CREATE TABLE IF NOT EXISTS experiences (id TEXT PRIMARY KEY, role TEXT NOT NULL, org TEXT, type TEXT, period TEXT, location TEXT, link TEXT, description TEXT, order_num INTEGER DEFAULT 1, created_at TIMESTAMPTZ DEFAULT NOW());
+CREATE TABLE IF NOT EXISTS educations (id TEXT PRIMARY KEY, degree TEXT NOT NULL, institution TEXT, period TEXT, grade TEXT, description TEXT, order_num INTEGER DEFAULT 1, created_at TIMESTAMPTZ DEFAULT NOW());
+CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT, tech TEXT[], link TEXT, repo TEXT, image TEXT, order_num INTEGER DEFAULT 1, created_at TIMESTAMPTZ DEFAULT NOW());
+CREATE TABLE IF NOT EXISTS certificates (id TEXT PRIMARY KEY, title TEXT NOT NULL, issuer TEXT, date TEXT, cred_id TEXT, link TEXT, image TEXT, order_num INTEGER DEFAULT 1, created_at TIMESTAMPTZ DEFAULT NOW());
+CREATE TABLE IF NOT EXISTS contacts (id TEXT PRIMARY KEY DEFAULT 'main', email TEXT, phone TEXT, location TEXT, sub TEXT, socials JSONB DEFAULT '[]'::jsonb, updated_at TIMESTAMPTZ DEFAULT NOW());
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE experiences ENABLE ROW LEVEL SECURITY;
+ALTER TABLE educations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE certificates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public profiles read" ON profiles FOR SELECT USING (true);
+CREATE POLICY "Public profiles write" ON profiles FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public experiences read" ON experiences FOR SELECT USING (true);
+CREATE POLICY "Public experiences write" ON experiences FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public educations read" ON educations FOR SELECT USING (true);
+CREATE POLICY "Public educations write" ON educations FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public projects read" ON projects FOR SELECT USING (true);
+CREATE POLICY "Public projects write" ON projects FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public certificates read" ON certificates FOR SELECT USING (true);
+CREATE POLICY "Public certificates write" ON certificates FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public contacts read" ON contacts FOR SELECT USING (true);
+CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHECK (true);`;
+      await navigator.clipboard.writeText(schemaText);
+      setCopiedSchema(true);
+      setTimeout(() => setCopiedSchema(false), 2500);
+      onToast('SQL schema copied to clipboard ✓');
+    } catch {
+      onToast('Could not copy automatically. Check schema.sql in workspace.');
     }
   };
 
@@ -1749,17 +1853,105 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
         {activeTab === 'supabase' && (
           <div className="space-y-6">
             {/* Supabase Config Card */}
-            <div className="bg-white border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-sm">
-              <div className="flex items-center gap-2 mb-1">
-                <Database size={20} className="text-[var(--accent)]" />
-                <h2 className="font-display text-2xl text-[var(--ink)]">
-                  Supabase Cloud Connection
-                </h2>
-              </div>
-              <p className="text-xs sm:text-sm text-[var(--ink-dim)] mb-6">
-                Connect your hosted Supabase PostgreSQL database for persistent real-time portfolio updates.
-              </p>
+            <div className="bg-white border border-[var(--border)] rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-black/5 pb-5">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <Database size={20} className="text-[var(--accent)]" />
+                    <h2 className="font-display text-2xl text-[var(--ink)]">
+                      Supabase Cloud Database & Storage
+                    </h2>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[var(--ink-dim)]">
+                    Direct real-time connection to your Supabase PostgreSQL database for instant portfolio updates.
+                  </p>
+                </div>
 
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleUseProductionDB}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors shadow-xs"
+                    title="Switch to verified live production database"
+                  >
+                    <ShieldCheck size={14} className="text-emerald-600" />
+                    Use Verified Live DB
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleRunDiagnostic}
+                    disabled={isDiagnosing}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#faf9f7] text-[var(--ink)] border border-[var(--border)] hover:bg-[#edebe6] transition-colors"
+                  >
+                    <RefreshCw size={13} className={isDiagnosing ? 'animate-spin' : ''} />
+                    {isDiagnosing ? 'Testing...' : 'Test Latency'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSyncAllToSupabase}
+                    disabled={isSyncingAll}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#141210] text-white hover:bg-[#2e2a26] transition-colors shadow-xs"
+                    title="Store all current local items to Supabase"
+                  >
+                    <Zap size={14} className="text-amber-400" />
+                    {isSyncingAll ? 'Storing...' : 'Store All to DB'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Real-time Diagnostics Banner */}
+              {diagnostic && (
+                <div className={`p-4 rounded-xl border text-xs ${
+                  diagnostic.ok
+                    ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                    : 'bg-amber-50 border-amber-200 text-amber-900'
+                }`}>
+                  <div className="flex items-center justify-between font-semibold mb-2">
+                    <span className="flex items-center gap-1.5">
+                      {diagnostic.ok ? (
+                        <>
+                          <CheckCircle2 size={15} className="text-emerald-600" />
+                          All Database Tables Online & Ready
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle size={15} className="text-amber-600" />
+                          Database Needs Attention
+                        </>
+                      )}
+                    </span>
+                    <span className="font-mono bg-white/80 px-2.5 py-0.5 rounded-full border border-black/10">
+                      ⚡ Latency: {diagnostic.latencyMs}ms
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 mt-3 pt-2 border-t border-black/5 font-mono text-[0.72rem]">
+                    {Object.entries(diagnostic.tables).map(([table, ok]) => (
+                      <div
+                        key={table}
+                        className={`px-2.5 py-1.5 rounded-lg border flex items-center justify-between ${
+                          ok
+                            ? 'bg-white text-emerald-800 border-emerald-200'
+                            : 'bg-white text-rose-800 border-rose-200'
+                        }`}
+                      >
+                        <span className="truncate">{table}</span>
+                        <span>{ok ? '✓' : '✗'}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {diagnostic.error && (
+                    <p className="mt-2 text-[0.72rem] text-rose-700 font-medium">
+                      Note: {diagnostic.error}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Credentials Form */}
               <form onSubmit={handleSaveSupabaseConfig} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
@@ -1771,7 +1963,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                     onChange={(e) => setSupabaseForm({ ...supabaseForm, url: e.target.value })}
                     required
                     placeholder="https://xyzcompany.supabase.co"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none font-mono text-xs"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none font-mono text-xs bg-[#faf9f7]"
                   />
                 </div>
 
@@ -1784,17 +1976,26 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                     value={supabaseForm.key}
                     onChange={(e) => setSupabaseForm({ ...supabaseForm, key: e.target.value })}
                     required
-                    placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none font-mono text-xs"
+                    placeholder="sb_publishable_..."
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none font-mono text-xs bg-[#faf9f7]"
                   />
                 </div>
 
-                <div className="pt-2 flex justify-end">
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCopySchema}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--ink-dim)] hover:bg-[#faf9f7] transition-colors"
+                  >
+                    {copiedSchema ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                    {copiedSchema ? 'SQL Schema Copied!' : 'Copy SQL Schema for Supabase'}
+                  </button>
+
                   <button
                     type="submit"
                     className="px-6 py-2.5 rounded-full text-sm font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors shadow-sm"
                   >
-                    Test & Save Connection
+                    Save & Test Connection
                   </button>
                 </div>
               </form>

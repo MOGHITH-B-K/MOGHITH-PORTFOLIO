@@ -94,6 +94,46 @@ ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE certificates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
 
+-- Allow public read access
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public profiles read') THEN
+        CREATE POLICY "Public profiles read" ON profiles FOR SELECT USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public profiles write') THEN
+        CREATE POLICY "Public profiles write" ON profiles FOR ALL USING (true) WITH CHECK (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public experiences read') THEN
+        CREATE POLICY "Public experiences read" ON experiences FOR SELECT USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public experiences write') THEN
+        CREATE POLICY "Public experiences write" ON experiences FOR ALL USING (true) WITH CHECK (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public educations read') THEN
+        CREATE POLICY "Public educations read" ON educations FOR SELECT USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public educations write') THEN
+        CREATE POLICY "Public educations write" ON educations FOR ALL USING (true) WITH CHECK (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public projects read') THEN
+        CREATE POLICY "Public projects read" ON projects FOR SELECT USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public projects write') THEN
+        CREATE POLICY "Public projects write" ON projects FOR ALL USING (true) WITH CHECK (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public certificates read') THEN
+        CREATE POLICY "Public certificates read" ON certificates FOR SELECT USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public certificates write') THEN
+        CREATE POLICY "Public certificates write" ON certificates FOR ALL USING (true) WITH CHECK (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public contacts read') THEN
+        CREATE POLICY "Public contacts read" ON contacts FOR SELECT USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public contacts write') THEN
+        CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHECK (true);
+    END IF;
+END $$;
+
 -- Performance indexes for rapid ordering and pagination
 CREATE INDEX IF NOT EXISTS idx_experiences_created_at ON experiences (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_educations_created_at ON educations (created_at DESC);

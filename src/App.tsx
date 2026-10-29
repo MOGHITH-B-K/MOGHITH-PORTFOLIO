@@ -25,9 +25,7 @@ import { sanitizeSectionOrder } from './utils/order';
 
 export const App: React.FC = () => {
   const [data, setData] = useState<PortfolioData>(() => getCachedPortfolio());
-  const [isConnected, setIsConnected] = useState<boolean>(() => {
-    return !!localStorage.getItem(PORTFOLIO_CACHE_KEY);
-  });
+  const [isConnected, setIsConnected] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // View state: 'public' | 'admin'

@@ -167,7 +167,6 @@ export const App: React.FC = () => {
               projects={data.projects}
               certificates={data.certificates}
               socials={data.contact.socials || []}
-              sectionOrder={sanitizeSectionOrder(data.profile.section_order || data.profile.sectionOrder)}
             />
             {sanitizeSectionOrder(data.profile.section_order || data.profile.sectionOrder).map((key) => {
               switch (key) {

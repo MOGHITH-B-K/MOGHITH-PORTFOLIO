@@ -181,6 +181,8 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
                 <img
                   src={profile.photo}
                   alt={profile.name}
+                  decoding="async"
+                  fetchPriority="high"
                   className="w-[260px] sm:w-[280px] h-[260px] sm:h-[280px] rounded-2xl object-cover object-top border-4 border-white shadow-[14px_16px_0_-2px_var(--ink),16px_20px_44px_rgba(26,26,26,0.18)] transition-all duration-200 group-hover:-translate-x-1 group-hover:-translate-y-1 group-hover:shadow-[19px_21px_0_-2px_var(--ink),20px_24px_48px_rgba(26,26,26,0.2)]"
                 />
               ) : (

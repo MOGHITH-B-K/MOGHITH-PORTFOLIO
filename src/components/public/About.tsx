@@ -37,7 +37,7 @@ export const About: React.FC<AboutProps> = ({ profile }) => {
 
         <div className="grid grid-cols-1 md:grid-cols-[1.2fr_0.8fr] gap-10 lg:gap-14 items-start">
           {/* Bio text */}
-          <div className="space-y-4 text-base sm:text-[1.02rem] text-[var(--ink-dim)] leading-relaxed">
+          <div className="space-y-4 text-base sm:text-[1.02rem] text-[var(--ink-dim)] leading-relaxed text-justify hyphens-auto">
             {bioParagraphs.length > 0 ? (
               bioParagraphs.map((p, idx) => <p key={idx}>{p}</p>)
             ) : (

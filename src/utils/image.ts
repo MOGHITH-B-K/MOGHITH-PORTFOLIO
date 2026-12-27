@@ -1,15 +1,28 @@
-export function processImageFile(file: File, callback: (dataUrl: string) => void): void {
+export function processImageFile(
+  file: File,
+  callback: (dataUrl: string) => void,
+  onError?: (reason: string) => void
+): void {
   if (!file) return;
   const reader = new FileReader();
+  reader.onerror = function () {
+    onError?.('Could not read the selected image file.');
+  };
   reader.onload = function (e) {
     const result = e.target?.result as string;
-    if (!result) return;
+    if (!result) {
+      onError?.('Selected image file appears empty.');
+      return;
+    }
     const img = new Image();
+    img.onerror = function () {
+      onError?.('Unsupported or corrupted image file.');
+    };
     img.onload = function () {
       const canvas = document.createElement("canvas");
       let width = img.width;
       let height = img.height;
-      const maxDim = 1000;
+      const maxDim = 900;
       if (width > maxDim || height > maxDim) {
         if (width > height) {
           height = Math.round((height * maxDim) / width);
@@ -22,9 +35,12 @@ export function processImageFile(file: File, callback: (dataUrl: string) => void
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+      if (!ctx) {
+        onError?.('Could not initialize image canvas.');
+        return;
+      }
       ctx.drawImage(img, 0, 0, width, height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
       callback(dataUrl);
     };
     img.src = result;

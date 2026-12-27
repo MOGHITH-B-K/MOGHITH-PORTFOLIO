@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Award, ExternalLink } from 'lucide-react';
 import { Certificate } from '../../types/portfolio';
 import { sortByOrder } from '../../utils/order';
@@ -9,7 +9,7 @@ interface CertificatesProps {
 
 export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
   // Sort certificates orderly based on assigned admin number, without displaying the number
-  const sortedCertificates = sortByOrder(certificates);
+  const sortedCertificates = useMemo(() => sortByOrder(certificates), [certificates]);
 
   return (
     <section id="certificates" className="py-16 border-b border-black/5">
@@ -51,6 +51,8 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
                     <img
                       src={cert.image}
                       alt={cert.title}
+                      loading={cert.image.startsWith('data:') ? 'eager' : 'lazy'}
+                      decoding={cert.image.startsWith('data:') ? 'sync' : 'async'}
                       className="w-14 h-14 rounded-xl object-cover border border-[var(--border)] flex-shrink-0 shadow-sm"
                     />
                   ) : (

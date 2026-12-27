@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { MapPin } from 'lucide-react';
 import { Experience, Education } from '../../types/portfolio';
 import { sortByOrder } from '../../utils/order';
@@ -9,8 +9,8 @@ interface ExperienceEducationProps {
 }
 
 export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experience, education }) => {
-  const sortedExperience = sortByOrder(experience);
-  const sortedEducation = sortByOrder(education);
+  const sortedExperience = useMemo(() => sortByOrder(experience), [experience]);
+  const sortedEducation = useMemo(() => sortByOrder(education), [education]);
 
   return (
     <section id="experience" className="py-16 border-b border-black/5">
@@ -76,7 +76,7 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
                     )}
 
                     {exp.description && (
-                      <p className="text-sm text-[var(--ink-dim)] leading-relaxed mt-2 max-w-[64ch]">
+                      <p className="text-sm text-[var(--ink-dim)] leading-relaxed mt-2 max-w-[64ch] text-justify hyphens-auto">
                         {exp.description}
                       </p>
                     )}
@@ -127,7 +127,7 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
                     )}
 
                     {edu.description && (
-                      <p className="text-sm text-[var(--ink-dim)] leading-relaxed mt-3 pt-3 border-t border-black/5">
+                      <p className="text-sm text-[var(--ink-dim)] leading-relaxed mt-3 pt-3 border-t border-black/5 text-justify hyphens-auto">
                         {edu.description}
                       </p>
                     )}

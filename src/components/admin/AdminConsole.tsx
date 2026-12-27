@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ExternalLink,
   LogOut,
@@ -39,15 +39,16 @@ import {
 } from '../../utils/order';
 import {
   persistItem,
+  persistBatch,
   saveCredentials,
   getSavedCredentials,
   testSupabaseConnectivity,
   ConnectionDiagnostic,
   syncAllToSupabase,
   PRODUCTION_CONFIG,
-  ADMIN_PW,
-  SESSION_KEY
+  DEFAULTS
 } from '../../services/supabase';
+import { sanitizeImportedBackup } from '../../services/portfolioSync';
 import { Modal } from '../common/Modal';
 
 interface AdminConsoleProps {
@@ -83,6 +84,9 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
 
   // Form states
   const [profileForm, setProfileForm] = useState<Profile>({ ...data.profile });
+  const [skillsInput, setSkillsInput] = useState<string>(() =>
+    Array.isArray(data.profile.skills) ? data.profile.skills.join(', ') : String(data.profile.skills || '')
+  );
   const [contactForm, setContactForm] = useState({
     email: data.contact.email,
     phone: data.contact.phone,
@@ -90,6 +94,35 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     sub: data.contact.sub,
     socials: [...data.contact.socials]
   });
+  const isProfileDirtyRef = useRef(false);
+  const isContactDirtyRef = useRef(false);
+
+  // Sync forms when async Supabase data arrives, unless the user has unsaved edits in progress
+  useEffect(() => {
+    if (!isProfileDirtyRef.current) {
+      setProfileForm({ ...data.profile });
+      setSkillsInput(
+        Array.isArray(data.profile.skills) ? data.profile.skills.join(', ') : String(data.profile.skills || '')
+      );
+    }
+  }, [data.profile]);
+
+  useEffect(() => {
+    if (!isContactDirtyRef.current) {
+      setContactForm({
+        email: data.contact.email,
+        phone: data.contact.phone,
+        location: data.contact.location,
+        sub: data.contact.sub,
+        socials: [...(data.contact.socials || [])]
+      });
+    }
+  }, [data.contact]);
+
+  const updateProfileForm = (next: Profile) => {
+    isProfileDirtyRef.current = true;
+    setProfileForm(next);
+  };
 
   const [supabaseForm, setSupabaseForm] = useState<SupabaseConfig>(getSavedCredentials());
   const [diagnostic, setDiagnostic] = useState<ConnectionDiagnostic | null>(null);
@@ -113,13 +146,23 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   // Profile Save
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const parsedSkills = skillsInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const nextProfile: Profile = {
+      ...profileForm,
+      skills: parsedSkills
+    };
+    setProfileForm(nextProfile);
+    isProfileDirtyRef.current = false;
     onToast('Saving profile to Supabase...');
     const updated = {
       ...data,
-      profile: { ...profileForm }
+      profile: nextProfile
     };
     onDataChange(updated);
-    const res = await persistItem('profiles', profileForm);
+    const res = await persistItem('profiles', nextProfile);
     if (res.ok) {
       onToast('Profile saved & synced ✓');
     } else {
@@ -132,10 +175,16 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     onToast('Processing profile photo...');
-    processImageFile(file, (dataUrl) => {
-      setProfileForm((prev) => ({ ...prev, photo: dataUrl }));
-      onToast('Photo ready for saving ✓');
-    });
+    processImageFile(
+      file,
+      (dataUrl) => {
+        isProfileDirtyRef.current = true;
+        setProfileForm((prev) => ({ ...prev, photo: dataUrl }));
+        onToast('Photo ready for saving ✓');
+      },
+      (err) => onToast(err)
+    );
+    e.target.value = '';
   };
 
   // Section Showcase Sequence Save
@@ -152,8 +201,12 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
       profile: updatedProfile
     };
     onDataChange(updatedData);
-    onToast('Showcase sequence updated & saved ✓');
-    await persistItem('profiles', updatedProfile);
+    const res = await persistItem('profiles', updatedProfile);
+    if (res.ok) {
+      onToast('Showcase sequence updated & saved ✓');
+    } else {
+      onToast(`Sequence updated locally. Supabase error: ${res.error}`);
+    }
   };
 
   // Experience Save & Order Management
@@ -183,16 +236,16 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const reordered = reorderWithSequentialNumbers(data.experience, fromIdx, toIdx);
     const nextData = { ...data, experience: reordered };
     onDataChange(nextData);
-    onToast('Experience order updated ✓');
-    await Promise.all(reordered.map((item) => persistItem('experiences', item)));
+    const res = await persistBatch('experiences', reordered);
+    onToast(res.ok ? 'Experience order updated ✓' : `Order updated locally. Supabase error: ${res.error}`);
   };
 
   const handleNormalizeExperienceOrder = async () => {
     const normalized = normalizeOrderNumbers(data.experience);
     const nextData = { ...data, experience: normalized };
     onDataChange(nextData);
-    onToast('Experience numbers orderly sequenced 1..N ✓');
-    await Promise.all(normalized.map((item) => persistItem('experiences', item)));
+    const res = await persistBatch('experiences', normalized);
+    onToast(res.ok ? 'Experience numbers orderly sequenced 1..N ✓' : `Saved locally. Supabase error: ${res.error}`);
   };
 
   const handleDeleteExperience = async (id: string) => {
@@ -200,8 +253,8 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextList = data.experience.filter((x) => x.id !== id);
     onDataChange({ ...data, experience: nextList });
     onToast('Deleting experience...');
-    await persistItem('experiences', id, 'delete');
-    onToast('Experience deleted');
+    const res = await persistItem('experiences', id, 'delete');
+    onToast(res.ok ? 'Experience deleted ✓' : `Deleted locally. Supabase error: ${res.error}`);
   };
 
   // Education Save & Order Management
@@ -231,16 +284,16 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const reordered = reorderWithSequentialNumbers(data.education, fromIdx, toIdx);
     const nextData = { ...data, education: reordered };
     onDataChange(nextData);
-    onToast('Education order updated ✓');
-    await Promise.all(reordered.map((item) => persistItem('educations', item)));
+    const res = await persistBatch('educations', reordered);
+    onToast(res.ok ? 'Education order updated ✓' : `Order updated locally. Supabase error: ${res.error}`);
   };
 
   const handleNormalizeEducationOrder = async () => {
     const normalized = normalizeOrderNumbers(data.education);
     const nextData = { ...data, education: normalized };
     onDataChange(nextData);
-    onToast('Education numbers orderly sequenced 1..N ✓');
-    await Promise.all(normalized.map((item) => persistItem('educations', item)));
+    const res = await persistBatch('educations', normalized);
+    onToast(res.ok ? 'Education numbers orderly sequenced 1..N ✓' : `Saved locally. Supabase error: ${res.error}`);
   };
 
   const handleDeleteEducation = async (id: string) => {
@@ -248,8 +301,8 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextList = data.education.filter((x) => x.id !== id);
     onDataChange({ ...data, education: nextList });
     onToast('Deleting education...');
-    await persistItem('educations', id, 'delete');
-    onToast('Education deleted');
+    const res = await persistItem('educations', id, 'delete');
+    onToast(res.ok ? 'Education deleted ✓' : `Deleted locally. Supabase error: ${res.error}`);
   };
 
   // Projects Save & Order Management
@@ -279,16 +332,16 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const reordered = reorderWithSequentialNumbers(data.projects, fromIdx, toIdx);
     const nextData = { ...data, projects: reordered };
     onDataChange(nextData);
-    onToast('Projects order updated ✓');
-    await Promise.all(reordered.map((item) => persistItem('projects', item)));
+    const res = await persistBatch('projects', reordered);
+    onToast(res.ok ? 'Projects order updated ✓' : `Order updated locally. Supabase error: ${res.error}`);
   };
 
   const handleNormalizeProjectsOrder = async () => {
     const normalized = normalizeOrderNumbers(data.projects);
     const nextData = { ...data, projects: normalized };
     onDataChange(nextData);
-    onToast('Projects numbers orderly sequenced 1..N ✓');
-    await Promise.all(normalized.map((item) => persistItem('projects', item)));
+    const res = await persistBatch('projects', normalized);
+    onToast(res.ok ? 'Projects numbers orderly sequenced 1..N ✓' : `Saved locally. Supabase error: ${res.error}`);
   };
 
   const handleDeleteProject = async (id: string) => {
@@ -296,8 +349,8 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextList = data.projects.filter((x) => x.id !== id);
     onDataChange({ ...data, projects: nextList });
     onToast('Deleting project...');
-    await persistItem('projects', id, 'delete');
-    onToast('Project deleted');
+    const res = await persistItem('projects', id, 'delete');
+    onToast(res.ok ? 'Project deleted ✓' : `Deleted locally. Supabase error: ${res.error}`);
   };
 
   // Certificates Save & Order Management
@@ -327,16 +380,16 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const reordered = reorderWithSequentialNumbers(data.certificates, fromIdx, toIdx);
     const nextData = { ...data, certificates: reordered };
     onDataChange(nextData);
-    onToast('Certificates order updated ✓');
-    await Promise.all(reordered.map((item) => persistItem('certificates', item)));
+    const res = await persistBatch('certificates', reordered);
+    onToast(res.ok ? 'Certificates order updated ✓' : `Order updated locally. Supabase error: ${res.error}`);
   };
 
   const handleNormalizeCertificatesOrder = async () => {
     const normalized = normalizeOrderNumbers(data.certificates);
     const nextData = { ...data, certificates: normalized };
     onDataChange(nextData);
-    onToast('Certificates numbers orderly sequenced 1..N ✓');
-    await Promise.all(normalized.map((item) => persistItem('certificates', item)));
+    const res = await persistBatch('certificates', normalized);
+    onToast(res.ok ? 'Certificates numbers orderly sequenced 1..N ✓' : `Saved locally. Supabase error: ${res.error}`);
   };
 
   const handleDeleteCertificate = async (id: string) => {
@@ -344,13 +397,14 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     const nextList = data.certificates.filter((x) => x.id !== id);
     onDataChange({ ...data, certificates: nextList });
     onToast('Deleting certificate...');
-    await persistItem('certificates', id, 'delete');
-    onToast('Certificate deleted');
+    const res = await persistItem('certificates', id, 'delete');
+    onToast(res.ok ? 'Certificate deleted ✓' : `Deleted locally. Supabase error: ${res.error}`);
   };
 
   // Contact Save
   const handleSaveContact = async (e: React.FormEvent) => {
     e.preventDefault();
+    isContactDirtyRef.current = false;
     onToast('Saving contact info...');
     const updatedContact = {
       ...data.contact,
@@ -371,6 +425,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
 
   // Social Links management
   const handleAddSocial = () => {
+    isContactDirtyRef.current = true;
     setContactForm((prev) => ({
       ...prev,
       socials: [...prev.socials, { label: '', url: '' }]
@@ -378,6 +433,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   };
 
   const handleUpdateSocial = (index: number, field: 'label' | 'url', val: string) => {
+    isContactDirtyRef.current = true;
     setContactForm((prev) => {
       const copy = [...prev.socials];
       copy[index] = { ...copy[index], [field]: val };
@@ -386,6 +442,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   };
 
   const handleRemoveSocial = (index: number) => {
+    isContactDirtyRef.current = true;
     setContactForm((prev) => ({
       ...prev,
       socials: prev.socials.filter((_, i) => i !== index)
@@ -517,17 +574,21 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
     reader.onload = (event) => {
       try {
         const parsed = JSON.parse(event.target?.result as string);
-        if (parsed && parsed.profile) {
-          onDataChange(parsed);
-          setProfileForm({ ...parsed.profile });
+        const sanitized = sanitizeImportedBackup(parsed, DEFAULTS);
+        if (sanitized) {
+          isProfileDirtyRef.current = false;
+          isContactDirtyRef.current = false;
+          onDataChange(sanitized);
+          setProfileForm({ ...sanitized.profile });
+          setSkillsInput(sanitized.profile.skills.join(', '));
           setContactForm({
-            email: parsed.contact.email,
-            phone: parsed.contact.phone,
-            location: parsed.contact.location,
-            sub: parsed.contact.sub,
-            socials: [...(parsed.contact.socials || [])]
+            email: sanitized.contact.email,
+            phone: sanitized.contact.phone,
+            location: sanitized.contact.location,
+            sub: sanitized.contact.sub,
+            socials: [...sanitized.contact.socials]
           });
-          onToast('Backup loaded locally. Save tabs to sync with Supabase.');
+          onToast('Backup loaded locally. Save tabs or click "Store All to DB" to sync.');
         } else {
           onToast('Invalid backup file structure.');
         }
@@ -535,6 +596,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
         onToast('Failed to parse JSON backup file.');
       }
     };
+    reader.onerror = () => onToast('Failed to read backup file.');
     reader.readAsText(file);
     e.target.value = '';
   };
@@ -648,7 +710,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                     <input
                       type="text"
                       value={profileForm.name}
-                      onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                      onChange={(e) => updateProfileForm({ ...profileForm, name: e.target.value })}
                       required
                       className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
                     />
@@ -661,7 +723,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                     <input
                       type="text"
                       value={profileForm.role}
-                      onChange={(e) => setProfileForm({ ...profileForm, role: e.target.value })}
+                      onChange={(e) => updateProfileForm({ ...profileForm, role: e.target.value })}
                       required
                       className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
                     />
@@ -675,7 +737,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                   <input
                     type="text"
                     value={profileForm.tagline}
-                    onChange={(e) => setProfileForm({ ...profileForm, tagline: e.target.value })}
+                    onChange={(e) => updateProfileForm({ ...profileForm, tagline: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
@@ -687,7 +749,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                   <textarea
                     rows={4}
                     value={profileForm.bio}
-                    onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
+                    onChange={(e) => updateProfileForm({ ...profileForm, bio: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none resize-y"
                   />
                 </div>
@@ -700,7 +762,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                     <input
                       type="text"
                       value={profileForm.location}
-                      onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
+                      onChange={(e) => updateProfileForm({ ...profileForm, location: e.target.value })}
                       className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
                     />
                   </div>
@@ -712,7 +774,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                     <input
                       type="url"
                       value={profileForm.resume}
-                      onChange={(e) => setProfileForm({ ...profileForm, resume: e.target.value })}
+                      onChange={(e) => updateProfileForm({ ...profileForm, resume: e.target.value })}
                       placeholder="https://..."
                       className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
                     />
@@ -725,20 +787,12 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                   </label>
                   <input
                     type="text"
-                    value={
-                      Array.isArray(profileForm.skills)
-                        ? profileForm.skills.join(', ')
-                        : (profileForm.skills || '')
-                    }
-                    onChange={(e) =>
-                      setProfileForm({
-                        ...profileForm,
-                        skills: e.target.value
-                          .split(',')
-                          .map((s) => s.trim())
-                          .filter(Boolean)
-                      })
-                    }
+                    value={skillsInput}
+                    onChange={(e) => {
+                      isProfileDirtyRef.current = true;
+                      setSkillsInput(e.target.value);
+                    }}
+                    placeholder="Python, SQL, React, FastAPI"
                     className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
@@ -752,7 +806,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                     {profileForm.photo && (
                       <button
                         type="button"
-                        onClick={() => setProfileForm({ ...profileForm, photo: '' })}
+                        onClick={() => updateProfileForm({ ...profileForm, photo: '' })}
                         className="text-xs text-red-600 hover:underline"
                       >
                         Remove Photo
@@ -793,7 +847,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                       <input
                         type="text"
                         value={profileForm.photo}
-                        onChange={(e) => setProfileForm({ ...profileForm, photo: e.target.value })}
+                        onChange={(e) => updateProfileForm({ ...profileForm, photo: e.target.value })}
                         placeholder="Or paste direct image URL (https://...)"
                         className="w-full px-3 py-2 rounded-lg border border-[var(--border)] text-xs bg-white focus:outline-none"
                       />
@@ -890,7 +944,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                         type="checkbox"
                         checked={profileForm.effects?.typewriter ?? true}
                         onChange={(e) =>
-                          setProfileForm({
+                          updateProfileForm({
                             ...profileForm,
                             effects: { ...profileForm.effects, typewriter: e.target.checked }
                           })
@@ -905,7 +959,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                         type="checkbox"
                         checked={profileForm.effects?.slides ?? true}
                         onChange={(e) =>
-                          setProfileForm({
+                          updateProfileForm({
                             ...profileForm,
                             effects: { ...profileForm.effects, slides: e.target.checked }
                           })
@@ -920,7 +974,7 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                         type="checkbox"
                         checked={profileForm.effects?.blink ?? true}
                         onChange={(e) =>
-                          setProfileForm({
+                          updateProfileForm({
                             ...profileForm,
                             effects: { ...profileForm.effects, blink: e.target.checked }
                           })
@@ -1747,7 +1801,10 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                     <input
                       type="email"
                       value={contactForm.email}
-                      onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                      onChange={(e) => {
+                        isContactDirtyRef.current = true;
+                        setContactForm({ ...contactForm, email: e.target.value });
+                      }}
                       required
                       className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
                     />
@@ -1760,7 +1817,10 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                     <input
                       type="text"
                       value={contactForm.phone}
-                      onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
+                      onChange={(e) => {
+                        isContactDirtyRef.current = true;
+                        setContactForm({ ...contactForm, phone: e.target.value });
+                      }}
                       className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
                     />
                   </div>
@@ -1773,7 +1833,10 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                   <input
                     type="text"
                     value={contactForm.location}
-                    onChange={(e) => setContactForm({ ...contactForm, location: e.target.value })}
+                    onChange={(e) => {
+                      isContactDirtyRef.current = true;
+                      setContactForm({ ...contactForm, location: e.target.value });
+                    }}
                     className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
@@ -1785,7 +1848,10 @@ CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHEC
                   <textarea
                     rows={3}
                     value={contactForm.sub}
-                    onChange={(e) => setContactForm({ ...contactForm, sub: e.target.value })}
+                    onChange={(e) => {
+                      isContactDirtyRef.current = true;
+                      setContactForm({ ...contactForm, sub: e.target.value });
+                    }}
                     className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm focus:border-[var(--accent)] focus:outline-none resize-y"
                   />
                 </div>
@@ -2134,7 +2200,7 @@ function ExperienceModal({
     setPeriod(initialData?.period || '');
     setLocation(initialData?.location || '');
     setDescription(initialData?.description || initialData?.desc || '');
-  }, [initialData, defaultOrderNum]);
+  }, [isOpen, initialData, defaultOrderNum]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2321,7 +2387,7 @@ function EducationModal({
     setPeriod(initialData?.period || '');
     setGrade(initialData?.grade || '');
     setDescription(initialData?.description || initialData?.desc || '');
-  }, [initialData, defaultOrderNum]);
+  }, [isOpen, initialData, defaultOrderNum]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2491,16 +2557,23 @@ function ProjectModal({
     setLink(initialData?.link || '');
     setRepo(initialData?.repo || '');
     setImage(initialData?.image || '');
-  }, [initialData, defaultOrderNum]);
+  }, [isOpen, initialData, defaultOrderNum]);
 
   const handleImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     onToast('Processing project image...');
-    processImageFile(file, (dataUrl) => {
-      setImage(dataUrl);
-      onToast('Image processed ✓');
-    });
+    processImageFile(
+      file,
+      (dataUrl) => {
+        setImage(dataUrl);
+        onToast('Image processed ✓');
+      },
+      (err) => {
+        onToast(err);
+      }
+    );
+    e.target.value = '';
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -2708,16 +2781,23 @@ function CertificateModal({
     setCredId(initialData?.cred_id || initialData?.credId || '');
     setLink(initialData?.link || '');
     setImage(initialData?.image || '');
-  }, [initialData, defaultOrderNum]);
+  }, [isOpen, initialData, defaultOrderNum]);
 
   const handleImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     onToast('Processing certificate image...');
-    processImageFile(file, (dataUrl) => {
-      setImage(dataUrl);
-      onToast('Image processed ✓');
-    });
+    processImageFile(
+      file,
+      (dataUrl) => {
+        setImage(dataUrl);
+        onToast('Image processed ✓');
+      },
+      (err) => {
+        onToast(err);
+      }
+    );
+    e.target.value = '';
   };
 
   const handleSubmit = (e: React.FormEvent) => {

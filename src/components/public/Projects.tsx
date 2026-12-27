@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Project } from '../../types/portfolio';
 import { sortByOrder } from '../../utils/order';
@@ -8,7 +8,7 @@ interface ProjectsProps {
 }
 
 export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
-  const sortedProjects = sortByOrder(projects);
+  const sortedProjects = useMemo(() => sortByOrder(projects), [projects]);
 
   return (
     <section id="projects" className="py-16 border-b border-black/5">
@@ -46,6 +46,8 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
                     <img
                       src={p.image}
                       alt={p.title}
+                      loading={p.image.startsWith('data:') ? 'eager' : 'lazy'}
+                      decoding={p.image.startsWith('data:') ? 'sync' : 'async'}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
@@ -61,7 +63,7 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
                     {p.title}
                   </h3>
 
-                  <p className="text-sm text-[var(--ink-dim)] leading-relaxed flex-1">
+                  <p className="text-sm text-[var(--ink-dim)] leading-relaxed flex-1 text-justify hyphens-auto">
                     {p.description}
                   </p>
 

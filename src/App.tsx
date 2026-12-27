@@ -1,14 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PortfolioData } from './types/portfolio';
 import {
-  DEFAULTS,
   fetchPortfolioFromSupabase,
   subscribeRealtime,
   SESSION_KEY,
-  getSupabaseClient,
   getCachedPortfolio,
-  saveCachedPortfolio,
-  PORTFOLIO_CACHE_KEY
+  saveCachedPortfolio
 } from './services/supabase';
 import { Header } from './components/public/Header';
 import { Hero } from './components/public/Hero';
@@ -39,12 +36,22 @@ export const App: React.FC = () => {
     return sessionStorage.getItem(SESSION_KEY) === '1';
   });
 
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
   }, []);
 
   const loadData = useCallback(async () => {
     const res = await fetchPortfolioFromSupabase();
+    if (!isMountedRef.current) return res.ok;
     if (res.ok) {
       setData(res.data);
       setIsConnected(true);
@@ -106,41 +113,52 @@ export const App: React.FC = () => {
     }
   }, [data.profile.effects]);
 
-  const handleOpenAdmin = () => {
+  const handleOpenAdmin = useCallback(() => {
     window.location.hash = 'admin';
     setCurrentView('admin');
-  };
+  }, []);
 
-  const handleBackToSite = () => {
+  const handleBackToSite = useCallback(() => {
     window.location.hash = '';
     setCurrentView('public');
-  };
+  }, []);
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     sessionStorage.removeItem(SESSION_KEY);
     setIsAdminAuthenticated(false);
     showToast('Logged out of admin console');
-  };
+  }, [showToast]);
 
-  const handleLoginSuccess = () => {
+  const handleLoginSuccess = useCallback(() => {
     setIsAdminAuthenticated(true);
     showToast('Admin access unlocked ✓');
-  };
+  }, [showToast]);
+
+  const handleDataChange = useCallback((next: PortfolioData) => {
+    setData(next);
+    saveCachedPortfolio(next);
+  }, []);
+
+  const handleCloseToast = useCallback(() => {
+    setToastMessage(null);
+  }, []);
+
+  const sectionOrder = useMemo(
+    () => sanitizeSectionOrder(data.profile.section_order || data.profile.sectionOrder),
+    [data.profile.section_order, data.profile.sectionOrder]
+  );
 
   return (
     <div className="min-h-screen text-[var(--ink)]">
       {/* Toast Notification */}
-      <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
+      <Toast message={toastMessage} onClose={handleCloseToast} />
 
       {currentView === 'admin' ? (
         isAdminAuthenticated ? (
           <AdminConsole
             data={data}
             isConnected={isConnected}
-            onDataChange={(next) => {
-              setData(next);
-              saveCachedPortfolio(next);
-            }}
+            onDataChange={handleDataChange}
             onBackToSite={handleBackToSite}
             onLogout={handleLogout}
             onToast={showToast}
@@ -158,7 +176,7 @@ export const App: React.FC = () => {
             onOpenAdmin={handleOpenAdmin}
             brandName={data.profile.name}
             isBlinkOn={data.profile.effects?.blink}
-            sectionOrder={sanitizeSectionOrder(data.profile.section_order || data.profile.sectionOrder)}
+            sectionOrder={sectionOrder}
           />
           <main id="top" className="flex-1">
             <Hero
@@ -168,7 +186,7 @@ export const App: React.FC = () => {
               certificates={data.certificates}
               socials={data.contact.socials || []}
             />
-            {sanitizeSectionOrder(data.profile.section_order || data.profile.sectionOrder).map((key) => {
+            {sectionOrder.map((key) => {
               switch (key) {
                 case 'about':
                   return <About key="about" profile={data.profile} />;

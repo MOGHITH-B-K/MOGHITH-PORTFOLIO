@@ -20,7 +20,7 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
             <h2 className="font-display font-normal text-4xl sm:text-5xl text-[var(--ink)] leading-tight">
               Let's build something <em className="italic text-[var(--accent)]">remarkable</em> together.
             </h2>
-            <p className="text-[var(--ink-dim)] mt-4 text-base sm:text-lg max-w-[42ch] leading-relaxed">
+            <p className="text-[var(--ink-dim)] mt-4 text-base sm:text-lg max-w-[42ch] leading-relaxed text-justify hyphens-auto">
               {contact.sub ||
                 'Have a project in mind, a question, or just want to say hello? My inbox is always open.'}
             </p>

@@ -4,6 +4,8 @@ import { sortByOrder, sanitizeSectionOrder } from '../utils/order';
 import {
   PortfolioTableName,
   PORTFOLIO_TABLES,
+  SchemaDialect,
+  getRemoteTableName,
   normalizeCredentials,
   normalizeSupabaseUrl,
   sanitizeRowForTable,
@@ -13,14 +15,12 @@ import {
   RawPortfolioResults
 } from './portfolioSync';
 
-export const CONFIG_KEY = 'moghith_sb_credentials_v1';
-export const ADMIN_PW = '2005';
-export const SESSION_KEY = 'pf_admin_ok';
+export const CONFIG_KEY = 'moghith_sb_credentials_v2';
 
-// Known working live Supabase production project containing Moghith B K's complete portfolio
+// Connected Supabase project credentials (publishable anon key for public client reads/RLS)
 export const PRODUCTION_CONFIG: SupabaseConfig = {
-  url: 'https://totucsypcgydlnuaogby.supabase.co',
-  key: 'sb_publishable_vFaCeWQWCy5OYfz5FBGIgw_PdAhgwiE'
+  url: 'https://hqwtddpwmgoxghfaxkmg.supabase.co',
+  key: 'sb_publishable_fXoEYlomK007NIhp0euILA_TSm4LhPP'
 };
 
 // Determine default credentials: avoid uninitialized empty instances that return 404
@@ -123,7 +123,7 @@ export const DEFAULTS: PortfolioData = {
   }
 };
 
-export const PORTFOLIO_CACHE_KEY = 'moghith_portfolio_cache_v2';
+export const PORTFOLIO_CACHE_KEY = 'moghith_portfolio_cache_v3';
 
 export function getCachedPortfolio(): PortfolioData {
   try {
@@ -164,6 +164,16 @@ let currentClientUrl = '';
 let currentClientSignature = '';
 let inFlightFetch: Promise<{ data: PortfolioData; ok: boolean; error?: string }> | null = null;
 const missingColumnsCache = new Map<string, Set<string>>();
+const schemaDialectCache = new Map<string, SchemaDialect>();
+
+function getSchemaDialect(url: string): SchemaDialect {
+  const normalized = normalizeSupabaseUrl(url);
+  return schemaDialectCache.get(normalized) ?? (normalized.includes('hqwtddpwmgoxghfaxkmg') ? 'legacy' : 'modern');
+}
+
+function setSchemaDialect(url: string, dialect: SchemaDialect): void {
+  schemaDialectCache.set(normalizeSupabaseUrl(url), dialect);
+}
 
 function getMissingColumnsKey(url: string, table: string): string {
   return `${normalizeSupabaseUrl(url)}::${table}`;
@@ -273,50 +283,54 @@ export async function fetchPortfolioFromSupabase(
       return { data: cached, ok: false, error: 'Supabase credentials missing' };
     }
 
-    const runQueries = async (client: SupabaseClient): Promise<RawPortfolioResults> => {
+    const runQueries = async (client: SupabaseClient, dialect: SchemaDialect): Promise<RawPortfolioResults> => {
       const [profileRes, expRes, eduRes, projRes, certRes, contactRes] = await Promise.all([
-        client.from('profiles').select('*').eq('id', 'main').maybeSingle(),
-        client.from('experiences').select('*').order('created_at', { ascending: false }),
-        client.from('educations').select('*').order('created_at', { ascending: false }),
-        client.from('projects').select('*').order('created_at', { ascending: false }),
-        client.from('certificates').select('*').order('created_at', { ascending: false }),
-        client.from('contacts').select('*').eq('id', 'main').maybeSingle()
+        client.from(getRemoteTableName('profiles', dialect)).select('*').eq('id', 'main').maybeSingle(),
+        client.from(getRemoteTableName('experiences', dialect)).select('*').order('created_at', { ascending: false }),
+        client.from(getRemoteTableName('educations', dialect)).select('*').order('created_at', { ascending: false }),
+        client.from(getRemoteTableName('projects', dialect)).select('*').order('created_at', { ascending: false }),
+        client.from(getRemoteTableName('certificates', dialect)).select('*').order('created_at', { ascending: false }),
+        client.from(getRemoteTableName('contacts', dialect)).select('*').eq('id', 'main').maybeSingle()
       ]);
       return { profileRes, expRes, eduRes, projRes, certRes, contactRes };
     };
 
     try {
-      let raw = await withTimeout(runQueries(sb), timeoutMs, 'Connection timed out');
+      const activeUrl = getSavedCredentials().url;
+      let activeDialect = getSchemaDialect(activeUrl);
+      let raw = await withTimeout(runQueries(sb, activeDialect), timeoutMs, 'Connection timed out');
 
-      const allErrors = [
-        raw.profileRes.error,
-        raw.expRes.error,
-        raw.eduRes.error,
-        raw.projRes.error,
-        raw.certRes.error,
-        raw.contactRes.error
-      ].filter(Boolean);
+      const hasTableNotFoundError = (results: RawPortfolioResults) =>
+        [
+          results.profileRes.error,
+          results.expRes.error,
+          results.eduRes.error,
+          results.projRes.error,
+          results.certRes.error,
+          results.contactRes.error
+        ]
+          .filter(Boolean)
+          .some(
+            (err) =>
+              err?.message?.includes('schema cache') ||
+              err?.code === 'PGRST205' ||
+              err?.message?.includes('does not exist')
+          );
 
-      const hasTableNotFoundError = allErrors.some(
-        (err) =>
-          err?.message?.includes('schema cache') ||
-          err?.code === 'PGRST205' ||
-          err?.message?.includes('does not exist')
-      );
-
-      // If tables are missing on an unseeded project, fall back to the verified populated database
-      if (hasTableNotFoundError && currentClientUrl !== PRODUCTION_CONFIG.url) {
-        console.info('Switching to verified production Supabase database with populated schema...');
-        saveCredentials(PRODUCTION_CONFIG);
-        sb = getSupabaseClient();
-        if (sb) {
-          raw = await withTimeout(runQueries(sb), timeoutMs, 'Connection timed out');
+      // Automatically fall back between modern (plural) and legacy (singular) table names
+      if (hasTableNotFoundError(raw)) {
+        const alternateDialect: SchemaDialect = activeDialect === 'modern' ? 'legacy' : 'modern';
+        const altRaw = await withTimeout(runQueries(sb, alternateDialect), timeoutMs, 'Connection timed out');
+        if (!hasTableNotFoundError(altRaw)) {
+          activeDialect = alternateDialect;
+          setSchemaDialect(activeUrl, alternateDialect);
+          raw = altRaw;
         }
       }
 
       const mapped = mapFetchedPortfolio(raw, cached);
 
-      // Cache successful or partially populated reads (preserving cached tables where a query errored)
+      // Cache successful reads (preserving cached tables where a query errored)
       if (mapped.ok) {
         saveCachedPortfolio(mapped.data);
       }
@@ -345,19 +359,22 @@ async function upsertWithSchemaFallback(
 ): Promise<{ ok: boolean; error?: string }> {
   if (rows.length === 0) return { ok: true };
 
-  const knownOmit = getOmitColumns(url, table);
-  let payloadRows = rows.map((r) => sanitizeRowForTable(table, r, { omitColumns: knownOmit }));
+  const dialect = getSchemaDialect(url);
+  const remoteTable = getRemoteTableName(table, dialect);
+  const knownOmit = getOmitColumns(url, remoteTable);
+  let payloadRows = rows.map((r) => sanitizeRowForTable(table, r, { omitColumns: knownOmit, dialect }));
 
-  let { error } = await sb.from(table).upsert(payloadRows, { onConflict: 'id' });
+  let { error } = await sb.from(remoteTable).upsert(payloadRows, { onConflict: 'id' });
 
-  // Detect and remember missing optional columns (order_num / section_order) to avoid repeat 400 errors
+  // Detect and remember missing optional columns (order_num / section_order / effects) to avoid repeat 400 errors
   if (error) {
-    const missingCols = detectMissingOptionalColumn(error);
-    if (missingCols.length > 0) {
-      recordMissingColumns(url, table, missingCols);
-      const updatedOmit = getOmitColumns(url, table);
-      payloadRows = rows.map((r) => sanitizeRowForTable(table, r, { omitColumns: updatedOmit }));
-      const retry = await sb.from(table).upsert(payloadRows, { onConflict: 'id' });
+    for (let attempt = 0; attempt < 2 && error; attempt++) {
+      const missingCols = detectMissingOptionalColumn(error);
+      if (missingCols.length === 0) break;
+      recordMissingColumns(url, remoteTable, missingCols);
+      const updatedOmit = getOmitColumns(url, remoteTable);
+      payloadRows = rows.map((r) => sanitizeRowForTable(table, r, { omitColumns: updatedOmit, dialect }));
+      const retry = await sb.from(remoteTable).upsert(payloadRows, { onConflict: 'id' });
       error = retry.error;
     }
   }
@@ -366,10 +383,10 @@ async function upsertWithSchemaFallback(
     if (error.message.includes('schema cache') || error.code === 'PGRST205') {
       return {
         ok: false,
-        error: `Table '${table}' not found in Supabase database. Run schema.sql in Supabase SQL editor or switch to the verified live DB.`
+        error: `Table '${remoteTable}' not found in Supabase database. Run schema.sql in Supabase SQL editor or check the database URL.`
       };
     }
-    return { ok: false, error: error.message || `Failed to save to '${table}'` };
+    return { ok: false, error: error.message || `Failed to save to '${remoteTable}'` };
   }
 
   return { ok: true };
@@ -397,9 +414,10 @@ export async function persistItem(
 
   try {
     if (action === 'delete') {
-      const { error } = await sb.from(table).delete().eq('id', payload);
+      const remoteTable = getRemoteTableName(table, getSchemaDialect(creds.url));
+      const { error } = await sb.from(remoteTable).delete().eq('id', payload);
       if (error) {
-        return { ok: false, error: error.message || `Failed to delete from '${table}'` };
+        return { ok: false, error: error.message || `Failed to delete from '${remoteTable}'` };
       }
       return { ok: true };
     }
@@ -479,20 +497,37 @@ export async function testSupabaseConnectivity(timeoutMs: number = 5000): Promis
   }
 
   try {
-    const checks = await withTimeout(
+    const activeDialect = getSchemaDialect(creds.url);
+    const checkWithDialect = (dialect: SchemaDialect) =>
       Promise.all(
         PORTFOLIO_TABLES.map(async (tbl) => {
           try {
-            const { error } = await sb.from(tbl).select('id').limit(1);
+            const { error } = await sb.from(getRemoteTableName(tbl, dialect)).select('id').limit(1);
             return { table: tbl, ok: !error };
           } catch {
             return { table: tbl, ok: false };
           }
         })
-      ),
+      );
+
+    let checks = await withTimeout(
+      checkWithDialect(activeDialect),
       timeoutMs,
       'Diagnostic request timed out'
     );
+
+    if (!checks.every((c) => c.ok)) {
+      const alternateDialect: SchemaDialect = activeDialect === 'modern' ? 'legacy' : 'modern';
+      const altChecks = await withTimeout(
+        checkWithDialect(alternateDialect),
+        timeoutMs,
+        'Diagnostic request timed out'
+      );
+      if (altChecks.filter((c) => c.ok).length > checks.filter((c) => c.ok).length) {
+        checks = altChecks;
+        setSchemaDialect(creds.url, alternateDialect);
+      }
+    }
 
     checks.forEach((c) => {
       result.tables[c.table] = c.ok;
@@ -572,12 +607,13 @@ export function subscribeRealtime(onChange: () => void): () => void {
     }, 400);
   };
 
+  const activeDialect = getSchemaDialect(getSavedCredentials().url);
   let channel = sb.channel(`portfolio-live-react-${Math.random().toString(36).slice(2, 7)}`);
 
   PORTFOLIO_TABLES.forEach((table) => {
     channel = channel.on(
       'postgres_changes' as any,
-      { event: '*', schema: 'public', table },
+      { event: '*', schema: 'public', table: getRemoteTableName(table, activeDialect) },
       () => {
         debouncedOnChange();
       }

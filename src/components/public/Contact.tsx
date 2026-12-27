@@ -1,6 +1,7 @@
 import React from 'react';
 import { Mail, Phone, MapPin, ExternalLink } from 'lucide-react';
 import { Contact as ContactType } from '../../types/portfolio';
+import { sanitizeExternalUrl } from '../../utils/url';
 
 interface ContactProps {
   contact: ContactType;
@@ -28,18 +29,22 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
             {/* Social Links Row */}
             {contact.socials && contact.socials.length > 0 && (
               <div className="flex flex-wrap gap-3 mt-8">
-                {contact.socials.map((s, idx) => (
-                  <a
-                    key={idx}
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold border-2 border-[var(--border-strong)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-white hover:border-[var(--ink)] transition-all duration-150"
-                  >
-                    <span>{s.label}</span>
-                    <ExternalLink size={14} />
-                  </a>
-                ))}
+                {contact.socials.map((s, idx) => {
+                  const href = sanitizeExternalUrl(s.url);
+                  if (!href) return null;
+                  return (
+                    <a
+                      key={idx}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold border-2 border-[var(--border-strong)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-white hover:border-[var(--ink)] transition-all duration-150"
+                    >
+                      <span>{s.label}</span>
+                      <ExternalLink size={14} />
+                    </a>
+                  );
+                })}
               </div>
             )}
           </div>

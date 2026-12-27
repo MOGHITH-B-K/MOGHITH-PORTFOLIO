@@ -8,6 +8,7 @@ interface AboutProps {
 
 export const About: React.FC<AboutProps> = ({ profile }) => {
   const bioParagraphs = (profile.bio || '')
+    .replace(/\\n/g, '\n')
     .split('\n')
     .filter((p) => p.trim().length > 0);
 

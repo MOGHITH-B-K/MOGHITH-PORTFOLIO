@@ -3,7 +3,6 @@ import { PortfolioData } from './types/portfolio';
 import {
   fetchPortfolioFromSupabase,
   subscribeRealtime,
-  SESSION_KEY,
   getCachedPortfolio,
   saveCachedPortfolio
 } from './services/supabase';
@@ -32,9 +31,10 @@ export const App: React.FC = () => {
       : 'public';
   });
 
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
-    return sessionStorage.getItem(SESSION_KEY) === '1';
-  });
+  // Keep server-issued admin bearer token strictly in memory (never localStorage/sessionStorage)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminTokenExpiresAt, setAdminTokenExpiresAt] = useState<number>(0);
+  const isAdminAuthenticated = Boolean(adminToken && adminTokenExpiresAt > Date.now());
 
   const isMountedRef = useRef(true);
 
@@ -113,6 +113,32 @@ export const App: React.FC = () => {
     }
   }, [data.profile.effects]);
 
+  // Re-verify active token with the server when viewing admin console
+  useEffect(() => {
+    if (currentView !== 'admin' || !adminToken) return;
+    let active = true;
+    const verify = async () => {
+      try {
+        const res = await fetch('/api/admin/verify', {
+          headers: { Authorization: `Bearer ${adminToken}` },
+          cache: 'no-store'
+        });
+        if (!active) return;
+        if (!res.ok) {
+          setAdminToken(null);
+          setAdminTokenExpiresAt(0);
+          showToast('Admin session expired. Please sign in again.');
+        }
+      } catch {
+        // Keep current view during transient network blips
+      }
+    };
+    verify();
+    return () => {
+      active = false;
+    };
+  }, [currentView, adminToken, showToast]);
+
   const handleOpenAdmin = useCallback(() => {
     window.location.hash = 'admin';
     setCurrentView('admin');
@@ -124,13 +150,21 @@ export const App: React.FC = () => {
   }, []);
 
   const handleLogout = useCallback(() => {
-    sessionStorage.removeItem(SESSION_KEY);
-    setIsAdminAuthenticated(false);
+    if (adminToken) {
+      fetch('/api/admin/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        cache: 'no-store'
+      }).catch(() => {});
+    }
+    setAdminToken(null);
+    setAdminTokenExpiresAt(0);
     showToast('Logged out of admin console');
-  }, [showToast]);
+  }, [adminToken, showToast]);
 
-  const handleLoginSuccess = useCallback(() => {
-    setIsAdminAuthenticated(true);
+  const handleLoginSuccess = useCallback((token: string, expiresAt: number) => {
+    setAdminToken(token);
+    setAdminTokenExpiresAt(expiresAt);
     showToast('Admin access unlocked ✓');
   }, [showToast]);
 

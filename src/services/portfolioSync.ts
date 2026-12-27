@@ -10,6 +10,8 @@ import {
 } from '../types/portfolio';
 import { sortByOrder, sanitizeSectionOrder } from '../utils/order';
 
+export type SchemaDialect = 'modern' | 'legacy';
+
 export type PortfolioTableName =
   | 'profiles'
   | 'experiences'
@@ -27,6 +29,22 @@ export const PORTFOLIO_TABLES: readonly PortfolioTableName[] = [
   'contacts'
 ] as const;
 
+const LEGACY_TABLE_MAP: Record<PortfolioTableName, string> = {
+  profiles: 'profile',
+  experiences: 'experience',
+  educations: 'education',
+  projects: 'projects',
+  certificates: 'certificates',
+  contacts: 'contact'
+};
+
+export function getRemoteTableName(
+  table: PortfolioTableName,
+  dialect: SchemaDialect = 'modern'
+): string {
+  return dialect === 'legacy' ? LEGACY_TABLE_MAP[table] : table;
+}
+
 export type PortfolioListCacheKey = 'experience' | 'education' | 'projects' | 'certificates';
 
 const TABLE_TO_LIST_KEY: Record<string, PortfolioListCacheKey | undefined> = {
@@ -39,8 +57,10 @@ const TABLE_TO_LIST_KEY: Record<string, PortfolioListCacheKey | undefined> = {
 export function getCacheKeyForTable(
   table: string
 ): 'profile' | 'contact' | PortfolioListCacheKey | null {
-  if (table === 'profiles') return 'profile';
-  if (table === 'contacts') return 'contact';
+  if (table === 'profiles' || table === 'profile') return 'profile';
+  if (table === 'contacts' || table === 'contact') return 'contact';
+  if (table === 'experience') return 'experience';
+  if (table === 'education') return 'education';
   return TABLE_TO_LIST_KEY[table] ?? null;
 }
 
@@ -94,10 +114,11 @@ function parseOrderNumber(row: any, fallback?: number): number | undefined {
 export function sanitizeRowForTable(
   table: PortfolioTableName,
   payload: Record<string, any>,
-  options?: { omitColumns?: Set<string> }
+  options?: { omitColumns?: Set<string>; dialect?: SchemaDialect }
 ): Record<string, any> {
   const row: Record<string, any> = { ...payload };
   const omit = options?.omitColumns;
+  const dialect: SchemaDialect = options?.dialect ?? 'modern';
 
   if (table === 'profiles' || table === 'contacts') {
     row.id = 'main';
@@ -119,7 +140,29 @@ export function sanitizeRowForTable(
     if (row.section_order === undefined) row.section_order = row.sectionOrder;
     delete row.sectionOrder;
   }
-  if (row.desc !== undefined) {
+
+  // Map description/desc and certificate image/file_url to match the active DB schema dialect
+  if (table === 'experiences' || table === 'educations' || table === 'projects') {
+    if (dialect === 'legacy') {
+      if (row.description !== undefined) {
+        if (row.desc === undefined) row.desc = row.description;
+        delete row.description;
+      }
+    } else if (row.desc !== undefined) {
+      if (row.description === undefined) row.description = row.desc;
+      delete row.desc;
+    }
+  } else if (table === 'certificates') {
+    if (dialect === 'legacy') {
+      if (row.image !== undefined) {
+        if (row.file_url === undefined) row.file_url = row.image;
+        delete row.image;
+      }
+    } else if (row.file_url !== undefined) {
+      if (row.image === undefined) row.image = row.file_url;
+      delete row.file_url;
+    }
+  } else if (row.desc !== undefined) {
     if (row.description === undefined) row.description = row.desc;
     delete row.desc;
   }
@@ -130,10 +173,18 @@ export function sanitizeRowForTable(
     if (row.section_order !== undefined) {
       row.section_order = sanitizeSectionOrder(row.section_order);
     }
+    if (dialect === 'legacy') {
+      delete row.effects;
+      delete row.section_order;
+    }
   } else if (table === 'projects') {
     row.tech = normalizeStringArray(row.tech);
   } else if (table === 'contacts') {
     row.socials = Array.isArray(row.socials) ? row.socials : [];
+  }
+
+  if (dialect === 'legacy') {
+    delete row.order_num;
   }
 
   // Remove any columns known to be absent in the target database schema
@@ -149,10 +200,18 @@ export function sanitizeRowForTable(
 export function detectMissingOptionalColumn(error: { message?: string; code?: string } | null | undefined): string[] {
   if (!error) return [];
   const msg = String(error.message || '');
-  const found: string[] = [];
-  if (msg.includes('order_num')) found.push('order_num');
-  if (msg.includes('section_order')) found.push('section_order');
-  return found;
+  const found = new Set<string>();
+  const postgrestMatch = msg.match(/Could not find the '([a-zA-Z0-9_]+)' column/);
+  if (postgrestMatch && postgrestMatch[1]) {
+    const col = postgrestMatch[1];
+    if (['order_num', 'section_order', 'effects', 'link', 'cred_id', 'file_url', 'image'].includes(col)) {
+      found.add(col);
+    }
+  }
+  if (msg.includes('order_num')) found.add('order_num');
+  if (msg.includes('section_order')) found.add('section_order');
+  if (msg.includes("'effects'")) found.add('effects');
+  return [...found];
 }
 
 export function applyOptimisticUpdate(
@@ -316,6 +375,7 @@ export function mapFetchedPortfolio(
             return {
               ...c,
               cred_id: c.cred_id ?? c.credId ?? '',
+              image: c.image || c.file_url || '',
               order_num: ord,
               orderNum: ord
             };

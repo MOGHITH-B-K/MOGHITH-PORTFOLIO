@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getCacheKeyForTable,
+  getRemoteTableName,
   normalizeSupabaseUrl,
   normalizeCredentials,
   sanitizeRowForTable,
@@ -251,3 +252,45 @@ test('sanitizeImportedBackup validates structure and normalizes fields', () => {
   assert.equal(imported.contact.email, 'new@example.com');
   assert.deepEqual(imported.contact.socials, baseData.contact.socials);
 });
+
+test('legacy schema dialect maps singular tables, desc/file_url columns, and strips unsupported optional fields', () => {
+  assert.equal(getRemoteTableName('profiles', 'legacy'), 'profile');
+  assert.equal(getRemoteTableName('experiences', 'legacy'), 'experience');
+  assert.equal(getRemoteTableName('educations', 'legacy'), 'education');
+  assert.equal(getRemoteTableName('projects', 'legacy'), 'projects');
+  assert.equal(getRemoteTableName('certificates', 'legacy'), 'certificates');
+  assert.equal(getRemoteTableName('contacts', 'legacy'), 'contact');
+  assert.equal(getRemoteTableName('profiles', 'modern'), 'profiles');
+
+  assert.equal(getCacheKeyForTable('profile'), 'profile');
+  assert.equal(getCacheKeyForTable('experience'), 'experience');
+  assert.equal(getCacheKeyForTable('education'), 'education');
+  assert.equal(getCacheKeyForTable('contact'), 'contact');
+
+  const expRow = sanitizeRowForTable(
+    'experiences',
+    { id: 'e1', role: 'Dev', description: 'Built APIs', order_num: 2 },
+    { dialect: 'legacy' }
+  );
+  assert.equal(expRow.desc, 'Built APIs');
+  assert.equal('description' in expRow, false);
+  assert.equal('order_num' in expRow, false);
+
+  const certRow = sanitizeRowForTable(
+    'certificates',
+    { id: 'c1', title: 'AWS', image: 'https://example.com/c.png', orderNum: 1 },
+    { dialect: 'legacy' }
+  );
+  assert.equal(certRow.file_url, 'https://example.com/c.png');
+  assert.equal('image' in certRow, false);
+  assert.equal('order_num' in certRow, false);
+
+  const profileRow = sanitizeRowForTable(
+    'profiles',
+    { id: 'main', name: 'Test', skills: ['JS'], effects: { blink: true }, section_order: ['about'] },
+    { dialect: 'legacy' }
+  );
+  assert.equal('effects' in profileRow, false);
+  assert.equal('section_order' in profileRow, false);
+});
+

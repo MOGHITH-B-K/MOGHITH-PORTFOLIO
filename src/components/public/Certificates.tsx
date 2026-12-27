@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Award, ExternalLink } from 'lucide-react';
 import { Certificate } from '../../types/portfolio';
 import { sortByOrder } from '../../utils/order';
+import { sanitizeExternalUrl, sanitizeImageSrc } from '../../utils/url';
 
 interface CertificatesProps {
   certificates: Certificate[];
@@ -37,8 +38,9 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {sortedCertificates.map((cert) => {
-              const link = (cert.link || '').trim();
+              const link = sanitizeExternalUrl(cert.link);
               const hasLink = Boolean(link);
+              const imgSrc = sanitizeImageSrc(cert.image);
 
               const content = (
                 <div
@@ -47,12 +49,12 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
                   }`}
                 >
                   {/* Thumbnail / Icon */}
-                  {cert.image ? (
+                  {imgSrc ? (
                     <img
-                      src={cert.image}
+                      src={imgSrc}
                       alt={cert.title}
-                      loading={cert.image.startsWith('data:') ? 'eager' : 'lazy'}
-                      decoding={cert.image.startsWith('data:') ? 'sync' : 'async'}
+                      loading={imgSrc.startsWith('data:') ? 'eager' : 'lazy'}
+                      decoding={imgSrc.startsWith('data:') ? 'sync' : 'async'}
                       className="w-14 h-14 rounded-xl object-cover border border-[var(--border)] flex-shrink-0 shadow-sm"
                     />
                   ) : (
@@ -92,7 +94,7 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
                 </div>
               );
 
-              return hasLink ? (
+              return hasLink && link ? (
                 <a
                   key={cert.id}
                   href={link}

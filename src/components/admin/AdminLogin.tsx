@@ -1,24 +1,88 @@
-import React, { useState } from 'react';
-import { ArrowLeft, AlertCircle } from 'lucide-react';
-import { ADMIN_PW, SESSION_KEY } from '../../services/supabase';
+import React, { useState, useEffect } from 'react';
+import { ArrowLeft, AlertCircle, ShieldCheck } from 'lucide-react';
 
 interface AdminLoginProps {
-  onLoginSuccess: () => void;
+  onLoginSuccess: (token: string, expiresAt: number) => void;
   onBackToSite: () => void;
 }
 
-export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBackToSite }) => {
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState(false);
+type AuthMode = 'loading' | 'login' | 'setup';
 
-  const handleSubmit = (e: React.FormEvent) => {
+export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBackToSite }) => {
+  const [mode, setMode] = useState<AuthMode>('loading');
+  const [minLength, setMinLength] = useState(8);
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadStatus = async () => {
+      try {
+        const res = await fetch('/api/admin/status', { cache: 'no-store' });
+        if (!res.ok) throw new Error('status check failed');
+        const status = await res.json();
+        if (!active) return;
+        if (typeof status.minPasswordLength === 'number') {
+          setMinLength(status.minPasswordLength);
+        }
+        setMode(status.configured ? 'login' : 'setup');
+      } catch {
+        if (!active) return;
+        setError('Unable to reach authentication server. Please try again.');
+        setMode('login');
+      }
+    };
+    loadStatus();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === ADMIN_PW) {
-      sessionStorage.setItem(SESSION_KEY, '1');
-      setError(false);
-      onLoginSuccess();
-    } else {
-      setError(true);
+    setError(null);
+
+    if (mode === 'setup') {
+      if (password.trim().length < minLength) {
+        setError(`Password must be at least ${minLength} characters long.`);
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('Passwords do not match.');
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
+    try {
+      const endpoint = mode === 'setup' ? '/api/admin/setup' : '/api/admin/login';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ password })
+      });
+      const payload = await res.json().catch(() => ({}));
+
+      if (!res.ok || !payload.token) {
+        if (res.status === 409) {
+          setMode('setup');
+        } else if (res.status === 403 && mode === 'setup') {
+          setMode('login');
+        }
+        setError(payload.error || 'Authentication failed. Please try again.');
+        return;
+      }
+
+      setPassword('');
+      setConfirmPassword('');
+      onLoginSuccess(payload.token, Number(payload.expiresAt) || Date.now() + 2 * 60 * 60 * 1000);
+    } catch {
+      setError('Network error while contacting server. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -38,50 +102,105 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBackTo
         </div>
 
         <h1 className="font-display font-normal text-3xl sm:text-4xl text-[var(--ink)] mb-2">
-          Admin Console
+          {mode === 'setup' ? 'Set Admin Password' : 'Admin Console'}
         </h1>
 
         <p className="text-sm text-[var(--ink-dim)] mb-6">
-          Sign in to manage your portfolio content and Supabase sync.
+          {mode === 'setup'
+            ? 'First-time setup: create a strong password verified securely on the server to lock your admin console.'
+            : 'Sign in with your server-verified password to manage portfolio content.'}
         </p>
 
-        {error && (
-          <div className="flex items-center gap-2 p-3.5 mb-5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl">
-            <AlertCircle size={16} />
-            <span>Incorrect password. Please try again.</span>
+        {mode === 'setup' && (
+          <div className="flex items-start gap-2 p-3.5 mb-5 text-xs text-[var(--ink-dim)] bg-[#edecE8]/70 border border-[var(--border)] rounded-xl">
+            <ShieldCheck size={16} className="text-[var(--accent)] shrink-0 mt-0.5" />
+            <span>
+              This setup locks automatically once claimed. For permanent production deployments, set{' '}
+              <code className="font-mono font-semibold text-[var(--ink)]">ADMIN_PASSWORD</code> in
+              server secrets.
+            </span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
-              Admin Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (error) setError(false);
-              }}
-              placeholder="Enter admin password"
-              autoFocus
-              required
-              className="w-full px-4 py-3 rounded-xl border border-[var(--border)] bg-[#faf9f7] text-[var(--ink)] text-sm focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15 transition-all"
-            />
+        {error && (
+          <div className="flex items-center gap-2 p-3.5 mb-5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl">
+            <AlertCircle size={16} className="shrink-0" />
+            <span>{error}</span>
           </div>
+        )}
 
-          <button
-            type="submit"
-            className="w-full py-3.5 px-6 rounded-full text-sm font-semibold text-white flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5"
-            style={{
-              background: 'linear-gradient(180deg, #35322d, #141210 65%)',
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 3px rgba(20,18,16,0.22)'
-            }}
-          >
-            Unlock Console
-          </button>
-        </form>
+        {mode === 'loading' ? (
+          <div className="py-8 text-center text-sm text-[var(--ink-dim)]">
+            Checking server authentication status...
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                {mode === 'setup' ? 'New Admin Password' : 'Admin Password'}
+              </label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder={
+                  mode === 'setup'
+                    ? `Minimum ${minLength} characters`
+                    : 'Enter admin password'
+                }
+                autoComplete={mode === 'setup' ? 'new-password' : 'current-password'}
+                autoFocus
+                required
+                minLength={mode === 'setup' ? minLength : undefined}
+                disabled={isSubmitting}
+                className="w-full px-4 py-3 rounded-xl border border-[var(--border)] bg-[#faf9f7] text-[var(--ink)] text-sm focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15 transition-all disabled:opacity-60"
+              />
+            </div>
+
+            {mode === 'setup' && (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1.5">
+                  Confirm Password
+                </label>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder="Re-enter password"
+                  autoComplete="new-password"
+                  required
+                  minLength={minLength}
+                  disabled={isSubmitting}
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--border)] bg-[#faf9f7] text-[var(--ink)] text-sm focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15 transition-all disabled:opacity-60"
+                />
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full py-3.5 px-6 rounded-full text-sm font-semibold text-white flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0"
+              style={{
+                background: 'linear-gradient(180deg, #35322d, #141210 65%)',
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 3px rgba(20,18,16,0.22)'
+              }}
+            >
+              {isSubmitting
+                ? mode === 'setup'
+                  ? 'Saving...'
+                  : 'Verifying...'
+                : mode === 'setup'
+                ? 'Set Password & Unlock'
+                : 'Unlock Console'}
+            </button>
+          </form>
+        )}
 
         <div className="mt-8 pt-6 border-t border-black/5 text-center">
           <button

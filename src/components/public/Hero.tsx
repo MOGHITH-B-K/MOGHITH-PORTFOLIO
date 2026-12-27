@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowDown, FileText, Sparkles } from 'lucide-react';
 import { Profile, Experience, Project, Certificate, SocialLink } from '../../types/portfolio';
+import { sanitizeExternalUrl, sanitizeImageSrc } from '../../utils/url';
 
 interface HeroProps {
   profile: Profile;
@@ -115,17 +116,21 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
                 <ArrowDown size={16} />
               </a>
 
-              {profile.resume && (
-                <a
-                  href={profile.resume}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-[var(--ink)] border border-[var(--border-strong)] bg-transparent hover:bg-white transition-all hover:-translate-y-0.5"
-                >
-                  <FileText size={16} />
-                  Download CV
-                </a>
-              )}
+              {(() => {
+                const resumeHref = sanitizeExternalUrl(profile.resume);
+                if (!resumeHref) return null;
+                return (
+                  <a
+                    href={resumeHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-[var(--ink)] border border-[var(--border-strong)] bg-transparent hover:bg-white transition-all hover:-translate-y-0.5"
+                  >
+                    <FileText size={16} />
+                    Download CV
+                  </a>
+                );
+              })()}
             </div>
 
             {/* Quick Stats Banner */}
@@ -159,17 +164,21 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
             {/* Quick Hero Socials */}
             {socials.length > 0 && (
               <div className="flex flex-wrap gap-2.5 mt-6">
-                {socials.map((s, idx) => (
-                  <a
-                    key={idx}
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-[var(--ink-dim)] border border-[var(--border)] bg-white/70 hover:bg-white hover:text-[var(--ink)] transition-colors"
-                  >
-                    {s.label}
-                  </a>
-                ))}
+                {socials.map((s, idx) => {
+                  const href = sanitizeExternalUrl(s.url);
+                  if (!href) return null;
+                  return (
+                    <a
+                      key={idx}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-[var(--ink-dim)] border border-[var(--border)] bg-white/70 hover:bg-white hover:text-[var(--ink)] transition-colors"
+                    >
+                      {s.label}
+                    </a>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -177,19 +186,22 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
           {/* Right Photo Column */}
           <div className="flex justify-center lg:justify-end">
             <div className="relative group mr-3 mb-3">
-              {profile.photo ? (
-                <img
-                  src={profile.photo}
-                  alt={profile.name}
-                  decoding="async"
-                  fetchPriority="high"
-                  className="w-[260px] sm:w-[280px] h-[260px] sm:h-[280px] rounded-2xl object-cover object-top border-4 border-white shadow-[14px_16px_0_-2px_var(--ink),16px_20px_44px_rgba(26,26,26,0.18)] transition-all duration-200 group-hover:-translate-x-1 group-hover:-translate-y-1 group-hover:shadow-[19px_21px_0_-2px_var(--ink),20px_24px_48px_rgba(26,26,26,0.2)]"
-                />
-              ) : (
-                <div className="w-[260px] sm:w-[280px] h-[260px] sm:h-[280px] rounded-2xl flex items-center justify-center font-display text-6xl text-white bg-gradient-to-br from-[#141210] to-[#4a4036] border-4 border-white shadow-[14px_16px_0_-2px_var(--ink)]">
-                  {initials}
-                </div>
-              )}
+              {(() => {
+                const photoSrc = sanitizeImageSrc(profile.photo);
+                return photoSrc ? (
+                  <img
+                    src={photoSrc}
+                    alt={profile.name}
+                    decoding="async"
+                    fetchPriority="high"
+                    className="w-[260px] sm:w-[280px] h-[260px] sm:h-[280px] rounded-2xl object-cover object-top border-4 border-white shadow-[14px_16px_0_-2px_var(--ink),16px_20px_44px_rgba(26,26,26,0.18)] transition-all duration-200 group-hover:-translate-x-1 group-hover:-translate-y-1 group-hover:shadow-[19px_21px_0_-2px_var(--ink),20px_24px_48px_rgba(26,26,26,0.2)]"
+                  />
+                ) : (
+                  <div className="w-[260px] sm:w-[280px] h-[260px] sm:h-[280px] rounded-2xl flex items-center justify-center font-display text-6xl text-white bg-gradient-to-br from-[#141210] to-[#4a4036] border-4 border-white shadow-[14px_16px_0_-2px_var(--ink)]">
+                    {initials}
+                  </div>
+                );
+              })()}
 
               {/* Status Badge Tag */}
               <div

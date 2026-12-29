@@ -10,22 +10,22 @@ export const Footer: React.FC<FooterProps> = ({ name, isConnected }) => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-[var(--border)] py-9 bg-[#faf9f7]/80">
-      <div className="max-w-[1080px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--ink-faint)]">
-        <div>
-          © {currentYear} {name || 'Moghith B K'}. All rights reserved.
-        </div>
+    <footer className="bg-[var(--ink)] text-[var(--surface)]">
+      <div className="max-w-[1080px] mx-auto px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <p className="font-display font-bold text-lg">
+          {name || 'Moghith B K'}
+          <span className="block sm:inline font-body font-normal text-sm text-[var(--surface)]/70 sm:ml-4">
+            © {currentYear}. All rights reserved.
+          </span>
+        </p>
 
-        <div className="flex items-center gap-6">
-          <div className="font-mono text-[0.66rem] tracking-wider uppercase flex items-center gap-2">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                isConnected ? 'bg-emerald-500' : 'bg-amber-500'
-              }`}
-            />
-            <span>{isConnected ? 'Live • Supabase connected' : 'Powered by Supabase Cloud'}</span>
-          </div>
-        </div>
+        <p className="flex items-center gap-2.5 text-sm font-medium text-[var(--surface)]/80">
+          <span
+            className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-amber-400'}`}
+            aria-hidden="true"
+          />
+          {isConnected ? 'Content synced from Supabase' : 'Showing saved content'}
+        </p>
       </div>
     </footer>
   );

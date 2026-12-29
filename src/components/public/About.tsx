@@ -15,59 +15,52 @@ export const About: React.FC<AboutProps> = ({ profile }) => {
   const skills = Array.isArray(profile.skills) ? profile.skills : [];
 
   return (
-    <section id="about" className="py-16 border-b border-black/5">
+    <section id="about" className="py-16 sm:py-20 border-b-2 border-[var(--ink)]">
       <div className="max-w-[1080px] mx-auto px-6">
-        {/* Section Header */}
-        <div className="mb-10 flex items-end justify-between gap-4 flex-wrap">
+        <div className="flex items-end justify-between gap-4 flex-wrap mb-10">
           <div>
-            <div className="font-mono text-xs tracking-widest uppercase text-[var(--ink-dim)] flex items-center gap-2 mb-2">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />
+            <p className="flex items-center gap-2.5 text-[0.95rem] font-semibold text-[var(--accent)] mb-2">
+              <span className="w-2.5 h-2.5 bg-[var(--signal)]" aria-hidden="true" />
               Background
-            </div>
-            <h2 className="font-display font-normal text-3xl sm:text-4xl text-[var(--ink)]">
-              About Me
+            </p>
+            <h2 className="font-display font-extrabold text-4xl sm:text-[2.75rem] leading-none tracking-tight text-[var(--ink)]">
+              About me
             </h2>
           </div>
           {profile.location && (
-            <div className="flex items-center gap-1.5 text-sm font-medium text-[var(--ink-dim)] bg-white px-3.5 py-1.5 rounded-full border border-[var(--border)] shadow-sm">
-              <MapPin size={15} className="text-[var(--accent)]" />
-              <span>{profile.location}</span>
-            </div>
+            <p className="flex items-center gap-1.5 text-[0.95rem] font-semibold text-[var(--ink-dim)]">
+              <MapPin size={16} className="text-[var(--accent)]" aria-hidden="true" />
+              {profile.location}
+            </p>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[1.2fr_0.8fr] gap-10 lg:gap-14 items-start">
-          {/* Bio text */}
-          <div className="space-y-4 text-base sm:text-[1.02rem] text-[var(--ink-dim)] leading-relaxed text-justify hyphens-auto">
+        <div className="grid grid-cols-1 md:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-16 items-start">
+          <div className="space-y-5 text-[1.06rem] text-[var(--ink-dim)] leading-[1.8] max-w-[62ch]">
             {bioParagraphs.length > 0 ? (
-              bioParagraphs.map((p, idx) => <p key={idx}>{p}</p>)
+              bioParagraphs.map((p, idx) =>
+                idx === 0 ? (
+                  <p key={idx} className="text-[1.18rem] text-[var(--ink)] leading-[1.7]">
+                    {p}
+                  </p>
+                ) : (
+                  <p key={idx}>{p}</p>
+                )
+              )
             ) : (
-              <p>
-                I'm a developer who enjoys turning problems into simple, elegant solutions.
-              </p>
+              <p>I'm a developer who enjoys turning problems into simple, elegant solutions.</p>
             )}
           </div>
 
-          {/* Skills Cloud */}
-          <div className="bg-white p-6 sm:p-7 rounded-2xl border border-[var(--border)] shadow-sm">
-            <h3 className="font-mono text-xs tracking-widest uppercase text-[var(--ink-dim)] mb-4 font-semibold flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--sage)]" />
-              Skills & Tech Stack
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {skills.map((skill, idx) => (
-                <span
-                  key={idx}
-                  className={`font-mono text-xs px-3.5 py-1.5 rounded-full border transition-all ${
-                    idx % 2 === 0
-                      ? 'bg-[#e7e7e5] border-black/20 text-[#5c5954]'
-                      : 'bg-white border-[var(--border)] text-[var(--ink-dim)]'
-                  }`}
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
+          <div className="border-t-[3px] border-[var(--accent)] pt-5">
+            <h3 className="font-display font-bold text-xl text-[var(--ink)] mb-3">Skills and tools</h3>
+            {skills.length > 0 ? (
+              <p className="font-display font-semibold text-[1.3rem] leading-[1.45] text-[var(--accent-deep)]">
+                {skills.join(', ')}
+              </p>
+            ) : (
+              <p className="text-[var(--ink-faint)]">Skills are being updated.</p>
+            )}
           </div>
         </div>
       </div>

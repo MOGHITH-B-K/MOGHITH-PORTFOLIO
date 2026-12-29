@@ -89,17 +89,14 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBackTo
   return (
     <div
       className="min-h-screen flex items-center justify-center p-6"
-      style={{
-        background:
-          'radial-gradient(700px 400px at 85% -10%, var(--accent-soft), transparent 65%), radial-gradient(600px 380px at -10% 110%, var(--sage-soft), transparent 65%), var(--bg)'
-      }}
+      style={{ background: 'var(--bg)' }}
     >
       <div className="w-full max-w-md bg-white border border-[var(--border)] rounded-3xl p-8 sm:p-10 shadow-2xl animate-fade-up">
         {/* Label */}
-        <div className="font-mono text-xs tracking-widest uppercase text-[var(--ink-dim)] flex items-center gap-2 mb-3">
-          <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />
-          Restricted Area
-        </div>
+        <p className="flex items-center gap-2.5 text-[0.95rem] font-semibold text-[var(--accent)] mb-3">
+          <span className="w-2.5 h-2.5 bg-[var(--signal)]" aria-hidden="true" />
+          Restricted area
+        </p>
 
         <h1 className="font-display font-normal text-3xl sm:text-4xl text-[var(--ink)] mb-2">
           {mode === 'setup' ? 'Set Admin Password' : 'Admin Console'}
@@ -185,11 +182,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBackTo
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 px-6 rounded-full text-sm font-semibold text-white flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0"
-              style={{
-                background: 'linear-gradient(180deg, #35322d, #141210 65%)',
-                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 3px rgba(20,18,16,0.22)'
-              }}
+              className="w-full py-3.5 px-6 rounded-lg text-sm font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-deep)] flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
             >
               {isSubmitting
                 ? mode === 'setup'

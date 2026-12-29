@@ -13,121 +13,93 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
   const sortedEducation = useMemo(() => sortByOrder(education), [education]);
 
   return (
-    <section id="experience" className="py-16 border-b border-black/5">
+    <section id="experience" className="py-16 sm:py-20 border-b-2 border-[var(--ink)]">
       <div className="max-w-[1080px] mx-auto px-6">
-        {/* Section Header */}
-        <div className="mb-12 flex items-end justify-between gap-4 flex-wrap">
+        <div className="flex items-end justify-between gap-4 flex-wrap mb-12">
           <div>
-            <div className="font-mono text-xs tracking-widest uppercase text-[var(--ink-dim)] flex items-center gap-2 mb-2">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />
-              Career & Studies
-            </div>
-            <h2 className="font-display font-normal text-3xl sm:text-4xl text-[var(--ink)]">
-              Experience & Education
+            <p className="flex items-center gap-2.5 text-[0.95rem] font-semibold text-[var(--accent)] mb-2">
+              <span className="w-2.5 h-2.5 bg-[var(--signal)]" aria-hidden="true" />
+              Career and studies
+            </p>
+            <h2 className="font-display font-extrabold text-4xl sm:text-[2.75rem] leading-none tracking-tight text-[var(--ink)]">
+              Experience and education
             </h2>
           </div>
-          <div className="font-mono text-xs text-[var(--ink-faint)]">
-            {sortedExperience.length} roles • {sortedEducation.length} academic entries
-          </div>
+          <p className="text-[0.95rem] font-semibold text-[var(--ink-faint)] tabular-nums">
+            {sortedExperience.length} {sortedExperience.length === 1 ? 'role' : 'roles'}, {sortedEducation.length}{' '}
+            {sortedEducation.length === 1 ? 'qualification' : 'qualifications'}
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-12 lg:gap-14 items-start">
-          {/* Experience Timeline */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-14 lg:gap-20 items-start">
+          {/* Work timeline: the line is the chronology, so it stays */}
           <div>
-            <div className="font-mono text-xs tracking-wider uppercase text-[var(--ink-dim)] flex items-center gap-2 mb-6 font-semibold">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />
-              Work History
-            </div>
+            <h3 className="font-display font-bold text-[1.35rem] text-[var(--ink)] mb-8">Work history</h3>
 
             {sortedExperience.length === 0 ? (
-              <div className="p-8 text-center border-2 border-dashed border-[var(--border-strong)] rounded-2xl text-[var(--ink-faint)] text-sm">
+              <p className="text-[var(--ink-faint)] border-t-2 border-dashed border-[var(--border-strong)] pt-6">
                 No experience entries added yet.
-              </div>
+              </p>
             ) : (
-              <div className="relative pl-8 border-l-2 border-[var(--border)] space-y-9 ml-2">
+              <ol className="relative border-l-2 border-[var(--border-strong)] ml-1.5 space-y-11">
                 {sortedExperience.map((exp) => (
-                  <div key={exp.id} className="relative group">
-                    {/* Circle marker */}
-                    <div className="absolute -left-[39px] top-1.5 w-3.5 h-3.5 rounded-full bg-[var(--bg)] border-[3px] border-[var(--accent)]" />
-
-                    <div className="font-mono text-xs text-[var(--accent)] font-medium mb-1">
-                      {exp.period}
-                    </div>
-
-                    <div className="flex items-baseline gap-2.5 flex-wrap">
-                      <h3 className="text-lg font-bold text-[var(--ink)]">{exp.role}</h3>
-                      {exp.org && (
-                        <span className="text-sm font-semibold text-[var(--ink-dim)]">
-                          @ {exp.org}
-                        </span>
-                      )}
+                  <li key={exp.id} className="relative pl-9">
+                    <span
+                      className="absolute -left-[9px] top-2 w-4 h-4 rounded-full bg-[var(--bg)] border-[3px] border-[var(--accent)]"
+                      aria-hidden="true"
+                    />
+                    <p className="text-[0.95rem] font-semibold text-[var(--accent)] tabular-nums">{exp.period}</p>
+                    <div className="flex items-baseline gap-x-3 gap-y-1 flex-wrap mt-1.5">
+                      <h4 className="font-display font-bold text-[1.4rem] leading-tight text-[var(--ink)]">{exp.role}</h4>
+                      {exp.org && <span className="text-[1.05rem] font-semibold text-[var(--ink-dim)]">at {exp.org}</span>}
                       {exp.type && (
-                        <span className="font-mono text-[0.64rem] tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-deep)] font-semibold">
+                        <span className="text-[0.82rem] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-deep)]">
                           {exp.type}
                         </span>
                       )}
                     </div>
-
                     {exp.location && (
-                      <div className="flex items-center gap-1.5 text-xs text-[var(--ink-faint)] mt-1 mb-2">
-                        <MapPin size={13} />
-                        <span>{exp.location}</span>
-                      </div>
+                      <p className="flex items-center gap-1.5 text-sm font-medium text-[var(--ink-faint)] mt-1.5">
+                        <MapPin size={14} aria-hidden="true" />
+                        {exp.location}
+                      </p>
                     )}
-
                     {exp.description && (
-                      <p className="text-sm text-[var(--ink-dim)] leading-relaxed mt-2 max-w-[64ch] text-justify hyphens-auto">
+                      <p className="text-[1rem] text-[var(--ink-dim)] leading-relaxed mt-2.5 max-w-[62ch]">
                         {exp.description}
                       </p>
                     )}
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ol>
             )}
           </div>
 
-          {/* Education Cards */}
+          {/* Education as plain entries, not cards */}
           <div>
-            <div className="font-mono text-xs tracking-wider uppercase text-[var(--ink-dim)] flex items-center gap-2 mb-6 font-semibold">
-              <span className="w-2 h-2 rounded-full bg-[var(--sage)]" />
-              Academic Background
-            </div>
+            <h3 className="font-display font-bold text-[1.35rem] text-[var(--ink)] mb-8">Education</h3>
 
             {sortedEducation.length === 0 ? (
-              <div className="p-8 text-center border-2 border-dashed border-[var(--border-strong)] rounded-2xl text-[var(--ink-faint)] text-sm">
+              <p className="text-[var(--ink-faint)] border-t-2 border-dashed border-[var(--border-strong)] pt-6">
                 No education entries added yet.
-              </div>
+              </p>
             ) : (
-              <div className="space-y-4">
+              <div>
                 {sortedEducation.map((edu) => (
-                  <div
-                    key={edu.id}
-                    className="relative bg-white border border-[var(--border)] border-t-[3px] border-t-[#707070] rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow"
-                  >
-                    <div className="pr-16">
-                      <h4 className="font-bold text-base text-[var(--ink)] leading-snug">
-                        {edu.degree}
-                      </h4>
-                      {edu.institution && (
-                        <div className="text-sm font-semibold text-[var(--accent)] mt-1">
-                          {edu.institution}
-                        </div>
-                      )}
-                      {edu.period && (
-                        <div className="font-mono text-xs text-[var(--ink-faint)] mt-1">
-                          {edu.period}
-                        </div>
-                      )}
-                    </div>
-
-                    {edu.grade && (
-                      <div className="absolute top-5 right-5 font-mono text-[0.66rem] px-2.5 py-1 rounded-full bg-[#e7e7e5] text-[#5c5954] font-semibold">
-                        {edu.grade}
-                      </div>
+                  <div key={edu.id} className="border-t-2 border-[var(--border)] first:border-t-0 first:pt-0 py-7">
+                    <h4 className="font-display font-bold text-[1.3rem] leading-snug text-[var(--ink)]">{edu.degree}</h4>
+                    {edu.institution && (
+                      <p className="font-semibold text-[var(--accent)] mt-1.5">{edu.institution}</p>
                     )}
-
+                    {(edu.period || edu.grade) && (
+                      <p className="text-[0.95rem] font-medium text-[var(--ink-faint)] tabular-nums mt-1.5">
+                        {edu.period}
+                        {edu.period && edu.grade ? ', ' : ''}
+                        {edu.grade && <span className="font-semibold text-[var(--ink-dim)]">{edu.grade}</span>}
+                      </p>
+                    )}
                     {edu.description && (
-                      <p className="text-sm text-[var(--ink-dim)] leading-relaxed mt-3 pt-3 border-t border-black/5 text-justify hyphens-auto">
+                      <p className="text-[1rem] text-[var(--ink-dim)] leading-relaxed mt-3 max-w-[56ch]">
                         {edu.description}
                       </p>
                     )}

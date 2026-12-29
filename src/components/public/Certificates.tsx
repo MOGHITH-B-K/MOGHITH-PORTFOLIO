@@ -3,6 +3,7 @@ import { Award } from 'lucide-react';
 import { Certificate } from '../../types/portfolio';
 import { sortByOrder } from '../../utils/order';
 import { sanitizeExternalUrl, sanitizeImageSrc } from '../../utils/url';
+import { Reveal } from '../common/Reveal';
 
 interface CertificatesProps {
   certificates: Certificate[];
@@ -15,6 +16,7 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
   return (
     <section id="certificates" className="py-16 sm:py-20 border-b-2 border-[var(--ink)]">
       <div className="max-w-[1080px] mx-auto px-6">
+        <Reveal direction="up">
         <div className="flex items-end justify-between gap-4 flex-wrap mb-10">
           <div>
             <p className="flex items-center gap-2.5 text-[0.95rem] font-semibold text-[var(--accent)] mb-2">
@@ -29,6 +31,7 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
             {sortedCertificates.length} {sortedCertificates.length === 1 ? 'certificate' : 'certificates'}
           </p>
         </div>
+        </Reveal>
 
         {sortedCertificates.length === 0 ? (
           <p className="text-[var(--ink-faint)] border-t-2 border-dashed border-[var(--border-strong)] pt-8">
@@ -36,7 +39,7 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
           </p>
         ) : (
           <ol>
-            {sortedCertificates.map((cert) => {
+            {sortedCertificates.map((cert, idx) => {
               const link = sanitizeExternalUrl(cert.link);
               const imgSrc = sanitizeImageSrc(cert.image);
               const credId = cert.cred_id || cert.credId;
@@ -44,8 +47,11 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
               return (
                 <li
                   key={cert.id}
-                  className="flex gap-4 sm:gap-5 items-start py-6 border-t-2 border-[var(--border)] first:border-t-0 first:pt-0"
+                  className={`transition-transform duration-200 hover:translate-x-1 ${
+                    idx === 0 ? 'pt-0 pb-6' : 'py-6 border-t-2 border-[var(--border)]'
+                  }`}
                 >
+                  <Reveal direction="up" delay={idx * 90} className="flex gap-4 sm:gap-5 items-start w-full">
                   {imgSrc ? (
                     <img
                       src={imgSrc}
@@ -81,6 +87,7 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
                       </p>
                     )}
                   </div>
+                  </Reveal>
                 </li>
               );
             })}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Mail, Phone, MapPin } from 'lucide-react';
 import { Contact as ContactType } from '../../types/portfolio';
 import { sanitizeExternalUrl } from '../../utils/url';
+import { Reveal } from '../common/Reveal';
 
 interface ContactProps {
   contact: ContactType;
@@ -12,6 +13,7 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
     <section id="contact" className="py-16 sm:py-24">
       <div className="max-w-[1080px] mx-auto px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-20 items-start">
+          <Reveal direction="left">
           <div>
             <p className="flex items-center gap-2.5 text-[0.95rem] font-semibold text-[var(--accent)] mb-3">
               <span className="w-2.5 h-2.5 bg-[var(--signal)]" aria-hidden="true" />
@@ -45,9 +47,11 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
               </div>
             )}
           </div>
+          </Reveal>
 
           <div>
             {contact.email && (
+              <Reveal direction="right">
               <div className="border-t-2 border-[var(--ink)] py-6">
                 <p className="flex items-center gap-2 text-[0.95rem] font-semibold text-[var(--accent)]">
                   <Mail size={16} aria-hidden="true" />
@@ -55,14 +59,16 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
                 </p>
                 <a
                   href={`mailto:${contact.email}`}
-                  className="font-display font-bold text-[1.45rem] sm:text-[1.7rem] leading-snug text-[var(--ink)] break-all hover:text-[var(--accent)] transition-colors"
+                  className="font-display font-bold text-[1.45rem] sm:text-[1.7rem] leading-snug text-[var(--ink)] break-all underline decoration-[var(--signal)] decoration-[3px] underline-offset-8 hover:text-[var(--accent)] transition-colors"
                 >
                   {contact.email}
                 </a>
               </div>
+              </Reveal>
             )}
 
             {contact.phone && (
+              <Reveal direction="right" delay={110}>
               <div className="border-t-2 border-[var(--border)] py-6">
                 <p className="flex items-center gap-2 text-[0.95rem] font-semibold text-[var(--accent)]">
                   <Phone size={16} aria-hidden="true" />
@@ -75,9 +81,11 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
                   {contact.phone}
                 </a>
               </div>
+              </Reveal>
             )}
 
             {contact.location && (
+              <Reveal direction="right" delay={220}>
               <div className="border-t-2 border-b-2 border-[var(--border)] py-6">
                 <p className="flex items-center gap-2 text-[0.95rem] font-semibold text-[var(--accent)]">
                   <MapPin size={16} aria-hidden="true" />
@@ -87,6 +95,7 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
                   {contact.location}
                 </p>
               </div>
+              </Reveal>
             )}
           </div>
         </div>

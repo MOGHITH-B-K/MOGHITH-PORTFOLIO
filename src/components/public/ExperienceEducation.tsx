@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { MapPin } from 'lucide-react';
 import { Experience, Education } from '../../types/portfolio';
 import { sortByOrder } from '../../utils/order';
+import { Reveal } from '../common/Reveal';
 
 interface ExperienceEducationProps {
   experience: Experience[];
@@ -15,6 +16,7 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
   return (
     <section id="experience" className="py-16 sm:py-20 border-b-2 border-[var(--ink)]">
       <div className="max-w-[1080px] mx-auto px-6">
+        <Reveal direction="up">
         <div className="flex items-end justify-between gap-4 flex-wrap mb-12">
           <div>
             <p className="flex items-center gap-2.5 text-[0.95rem] font-semibold text-[var(--accent)] mb-2">
@@ -30,6 +32,7 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
             {sortedEducation.length === 1 ? 'qualification' : 'qualifications'}
           </p>
         </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-14 lg:gap-20 items-start">
           {/* Work timeline: the line is the chronology, so it stays */}
@@ -42,13 +45,14 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
               </p>
             ) : (
               <ol className="relative border-l-2 border-[var(--border-strong)] ml-1.5 space-y-11">
-                {sortedExperience.map((exp) => (
+                {sortedExperience.map((exp, idx) => (
                   <li key={exp.id} className="relative pl-9">
+                    <Reveal direction="right" delay={idx * 110}>
                     <span
                       className="absolute -left-[9px] top-2 w-4 h-4 rounded-full bg-[var(--bg)] border-[3px] border-[var(--accent)]"
                       aria-hidden="true"
                     />
-                    <p className="text-[0.95rem] font-semibold text-[var(--accent)] tabular-nums">{exp.period}</p>
+                    <p className="text-[0.95rem] font-semibold text-[var(--signal)] tabular-nums">{exp.period}</p>
                     <div className="flex items-baseline gap-x-3 gap-y-1 flex-wrap mt-1.5">
                       <h4 className="font-display font-bold text-[1.4rem] leading-tight text-[var(--ink)]">{exp.role}</h4>
                       {exp.org && <span className="text-[1.05rem] font-semibold text-[var(--ink-dim)]">at {exp.org}</span>}
@@ -69,6 +73,7 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
                         {exp.description}
                       </p>
                     )}
+                    </Reveal>
                   </li>
                 ))}
               </ol>
@@ -85,8 +90,9 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
               </p>
             ) : (
               <div>
-                {sortedEducation.map((edu) => (
-                  <div key={edu.id} className="border-t-2 border-[var(--border)] first:border-t-0 first:pt-0 py-7">
+                {sortedEducation.map((edu, idx) => (
+                  <Reveal key={edu.id} direction="up" delay={idx * 110}>
+                  <div className={idx === 0 ? 'pt-0 pb-7' : 'border-t-2 border-[var(--border)] py-7'}>
                     <h4 className="font-display font-bold text-[1.3rem] leading-snug text-[var(--ink)]">{edu.degree}</h4>
                     {edu.institution && (
                       <p className="font-semibold text-[var(--accent)] mt-1.5">{edu.institution}</p>
@@ -104,6 +110,7 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
                       </p>
                     )}
                   </div>
+                  </Reveal>
                 ))}
               </div>
             )}

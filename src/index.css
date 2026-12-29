@@ -164,6 +164,47 @@ textarea:focus-visible,
   animation: plotPop 0.5s cubic-bezier(0.16, 1.4, 0.3, 1) both;
 }
 
+/* Active plot point gently pulses; skill words stagger in when visible. */
+@keyframes plotPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+}
+.plot-point.is-active {
+  animation: plotPulse 1.6s ease-in-out infinite;
+}
+
+.skill-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.skill-word.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Project titles grow an orange underline on row hover. */
+.project-title {
+  background-image: linear-gradient(var(--signal), var(--signal));
+  background-repeat: no-repeat;
+  background-size: 0% 3px;
+  background-position: 0 96%;
+  transition: background-size 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.project-row:hover .project-title {
+  background-size: 100% 3px;
+}
+
+/* Graph paper stays fixed while content scrolls past it (desktop only). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .graph-paper {
+    background-attachment: fixed;
+  }
+}
+
 /* Project index numerals fill with pine on row hover. */
 .project-row .project-index {
   transition: color 0.3s ease;
@@ -188,6 +229,15 @@ textarea:focus-visible,
     opacity: 1;
     transform: none;
     transition: none;
+  }
+  .skill-word {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .timeline-draw-line {
+    transform: scaleY(1) !important;
+    transition: none !important;
   }
 }
 

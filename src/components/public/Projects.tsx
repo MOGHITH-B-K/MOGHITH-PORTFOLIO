@@ -59,7 +59,7 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="font-display font-bold text-[1.65rem] sm:text-3xl leading-tight text-[var(--ink)]">
+                      <h3 className="project-title font-display font-bold text-[1.65rem] sm:text-3xl leading-tight text-[var(--ink)] w-fit">
                         {p.title}
                       </h3>
                       {p.description && (

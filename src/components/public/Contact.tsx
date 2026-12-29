@@ -52,9 +52,9 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
           <div>
             {contact.email && (
               <Reveal direction="right">
-              <div className="border-t-2 border-[var(--ink)] py-6">
+              <div className="group border-t-2 border-[var(--ink)] py-6">
                 <p className="flex items-center gap-2 text-[0.95rem] font-semibold text-[var(--accent)]">
-                  <Mail size={16} aria-hidden="true" />
+                  <Mail size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-y-0.5" />
                   Email
                 </p>
                 <a
@@ -69,9 +69,9 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
 
             {contact.phone && (
               <Reveal direction="right" delay={110}>
-              <div className="border-t-2 border-[var(--border)] py-6">
+              <div className="group border-t-2 border-[var(--border)] py-6">
                 <p className="flex items-center gap-2 text-[0.95rem] font-semibold text-[var(--accent)]">
-                  <Phone size={16} aria-hidden="true" />
+                  <Phone size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-y-0.5" />
                   Phone
                 </p>
                 <a
@@ -86,9 +86,9 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
 
             {contact.location && (
               <Reveal direction="right" delay={220}>
-              <div className="border-t-2 border-b-2 border-[var(--border)] py-6">
+              <div className="group border-t-2 border-b-2 border-[var(--border)] py-6">
                 <p className="flex items-center gap-2 text-[0.95rem] font-semibold text-[var(--accent)]">
-                  <MapPin size={16} aria-hidden="true" />
+                  <MapPin size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-y-0.5" />
                   Location
                 </p>
                 <p className="font-display font-bold text-[1.45rem] sm:text-[1.7rem] leading-snug text-[var(--ink)]">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FileText } from 'lucide-react';
 import { Profile, Experience, Project, Certificate, SocialLink } from '../../types/portfolio';
 import { sanitizeExternalUrl, sanitizeImageSrc } from '../../utils/url';
@@ -61,6 +61,66 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
 
   const photoSrc = sanitizeImageSrc(profile.photo);
   const resumeHref = sanitizeExternalUrl(profile.resume);
+
+  const initials = (profile.name || 'M B')
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .slice(0, 3)
+    .toUpperCase();
+
+  // Count-up stats: numbers animate from 0 the first time they scroll into view.
+  const statsRef = useRef<HTMLDListElement | null>(null);
+  const [displayCounts, setDisplayCounts] = useState({ roles: 0, projects: 0, certificates: 0 });
+  useEffect(() => {
+    const targets = { roles: experience.length, projects: projects.length, certificates: certificates.length };
+    const el = statsRef.current;
+    if (!el || !('IntersectionObserver' in window)) {
+      setDisplayCounts(targets);
+      return;
+    }
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) return;
+        observer.disconnect();
+        if (reduceMotion) {
+          setDisplayCounts(targets);
+          return;
+        }
+        const duration = 900;
+        const start = performance.now();
+        const tick = (now: number) => {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          setDisplayCounts({
+            roles: Math.round(targets.roles * eased),
+            projects: Math.round(targets.projects * eased),
+            certificates: Math.round(targets.certificates * eased)
+          });
+          if (t < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      },
+      { threshold: 0.4 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [experience.length, projects.length, certificates.length]);
+
+  // Gentle real-time parallax: the photo/plot stack leans toward the cursor.
+  const stackRef = useRef<HTMLDivElement | null>(null);
+  const handleParallax = (e: React.MouseEvent<HTMLDivElement>) => {
+    const stack = stackRef.current;
+    if (!stack || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    stack.style.transform = `translate3d(${(x * 12).toFixed(1)}px, ${(y * 10).toFixed(1)}px, 0)`;
+  };
+  const resetParallax = () => {
+    if (stackRef.current) stackRef.current.style.transform = '';
+  };
 
   // Scatter geometry: x = number of technologies, y = position in the list
   // (first project at the top). Both axes come from the real project data.
@@ -137,23 +197,23 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
             </div>
 
             {/* Counts as plain facts, no boxed banner */}
-            <dl className="flex flex-wrap gap-x-12 gap-y-5 mt-12">
+            <dl ref={statsRef} className="flex flex-wrap gap-x-12 gap-y-5 mt-12">
               <div className="flex flex-col">
                 <dt className="order-2 text-[0.92rem] font-semibold text-[var(--ink-dim)]">Roles held</dt>
                 <dd className="order-1 font-display font-extrabold text-4xl leading-none text-[var(--accent)] tabular-nums">
-                  {experience.length}
+                  {displayCounts.roles}
                 </dd>
               </div>
               <div className="flex flex-col">
                 <dt className="order-2 text-[0.92rem] font-semibold text-[var(--ink-dim)]">Projects</dt>
                 <dd className="order-1 font-display font-extrabold text-4xl leading-none text-[var(--accent)] tabular-nums">
-                  {projects.length}
+                  {displayCounts.projects}
                 </dd>
               </div>
               <div className="flex flex-col">
                 <dt className="order-2 text-[0.92rem] font-semibold text-[var(--ink-dim)]">Certificates</dt>
                 <dd className="order-1 font-display font-extrabold text-4xl leading-none text-[var(--accent)] tabular-nums">
-                  {certificates.length}
+                  {displayCounts.certificates}
                 </dd>
               </div>
             </dl>
@@ -179,18 +239,36 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
             )}
           </div>
 
-          {/* Right column: interactive project plot, the hero's memorable element */}
-          <div className="animate-fade-up">
+          {/* Right column: profile photo card + interactive project plot */}
+          <div className="animate-fade-up" onMouseMove={handleParallax} onMouseLeave={resetParallax}>
+            <div ref={stackRef} className="transition-transform duration-300 ease-out will-change-transform">
+              {/* Profile photo card: uploaded photo, or initials until one is added in admin */}
+              <figure className="border-2 border-[var(--ink)] rounded-2xl overflow-hidden mb-5 bg-[var(--surface)]">
+                {photoSrc ? (
+                  <img
+                    src={photoSrc}
+                    alt={`Portrait of ${profile.name}`}
+                    decoding="async"
+                    fetchPriority="high"
+                    className="w-full h-52 sm:h-60 object-cover object-top"
+                  />
+                ) : (
+                  <div className="h-52 sm:h-60 bg-[var(--accent)] flex flex-col items-center justify-center gap-2">
+                    <span className="font-display font-extrabold text-6xl text-[var(--surface)] tracking-tight" aria-hidden="true">
+                      {initials}
+                    </span>
+                    <span className="text-xs font-semibold text-[var(--surface)]/75">
+                      Profile photo — add yours from the admin console
+                    </span>
+                  </div>
+                )}
+                <figcaption className="flex items-center justify-between gap-4 px-4 py-2.5 border-t-2 border-[var(--ink)]">
+                  <span className="font-display font-bold text-[var(--ink)]">{profile.name}</span>
+                  {profile.location && <span className="text-sm font-medium text-[var(--ink-faint)]">{profile.location}</span>}
+                </figcaption>
+              </figure>
+
             <div className="bg-[var(--surface)] border-2 border-[var(--ink)] rounded-2xl overflow-hidden">
-              {photoSrc && (
-                <img
-                  src={photoSrc}
-                  alt={profile.name}
-                  decoding="async"
-                  fetchPriority="high"
-                  className="w-full h-44 object-cover object-top border-b-2 border-[var(--ink)]"
-                />
-              )}
               <div className="p-5 sm:p-6">
                 <div className="flex items-baseline justify-between gap-4">
                   <h2 className="font-display font-bold text-xl text-[var(--ink)]">Projects, plotted</h2>
@@ -284,7 +362,7 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
                               fill={isActive ? '#b84a1b' : '#1e5b4a'}
                               stroke="#f7f9f5"
                               strokeWidth="2.5"
-                              className="plot-point"
+                              className={`plot-point ${isActive ? 'is-active' : ''}`}
                               style={{ animationDelay: `${idx * 140}ms` }}
                             />
                             {isActive && (
@@ -320,6 +398,7 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
                   </>
                 )}
               </div>
+            </div>
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { Profile } from '../../types/portfolio';
 import { Reveal } from '../common/Reveal';
@@ -15,8 +15,29 @@ export const About: React.FC<AboutProps> = ({ profile }) => {
 
   const skills = Array.isArray(profile.skills) ? profile.skills : [];
 
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [skillsVisible, setSkillsVisible] = useState(false);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || !('IntersectionObserver' in window)) {
+      setSkillsVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setSkillsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section id="about" className="py-16 sm:py-20 border-b-2 border-[var(--ink)]">
+    <section ref={sectionRef} id="about" className="py-16 sm:py-20 border-b-2 border-[var(--ink)]">
       <div className="max-w-[1080px] mx-auto px-6">
         <Reveal direction="up">
         <div className="flex items-end justify-between gap-4 flex-wrap mb-10">
@@ -62,7 +83,16 @@ export const About: React.FC<AboutProps> = ({ profile }) => {
             <h3 className="font-display font-bold text-xl text-[var(--ink)] mb-3">Skills and tools</h3>
             {skills.length > 0 ? (
               <p className="font-display font-semibold text-[1.3rem] leading-[1.45] text-[var(--accent-deep)]">
-                {skills.join(', ')}
+                {skills.map((skill, idx) => (
+                  <span
+                    key={`${skill}-${idx}`}
+                    className={`skill-word ${skillsVisible ? 'is-visible' : ''}`}
+                    style={{ transitionDelay: `${idx * 70}ms` }}
+                  >
+                    {skill}
+                    {idx < skills.length - 1 ? ', ' : ''}
+                  </span>
+                ))}
               </p>
             ) : (
               <p className="text-[var(--ink-faint)]">Skills are being updated.</p>

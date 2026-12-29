@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { Experience, Education } from '../../types/portfolio';
 import { sortByOrder } from '../../utils/order';
@@ -12,6 +12,28 @@ interface ExperienceEducationProps {
 export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experience, education }) => {
   const sortedExperience = useMemo(() => sortByOrder(experience), [experience]);
   const sortedEducation = useMemo(() => sortByOrder(education), [education]);
+
+  // Timeline accent line draws downward the first time the list appears.
+  const timelineRef = useRef<HTMLOListElement | null>(null);
+  const [lineDrawn, setLineDrawn] = useState(false);
+  useEffect(() => {
+    const el = timelineRef.current;
+    if (!el || !('IntersectionObserver' in window)) {
+      setLineDrawn(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setLineDrawn(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section id="experience" className="py-16 sm:py-20 border-b-2 border-[var(--ink)]">
@@ -44,7 +66,12 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
                 No experience entries added yet.
               </p>
             ) : (
-              <ol className="relative border-l-2 border-[var(--border-strong)] ml-1.5 space-y-11">
+              <ol ref={timelineRef} className="relative border-l-2 border-[var(--border-strong)] ml-1.5 space-y-11">
+                <span
+                  aria-hidden="true"
+                  className="timeline-draw-line absolute top-0 bottom-0 -left-[2px] w-[2px] bg-[var(--accent)] origin-top transition-transform duration-[1400ms] ease-out"
+                  style={{ transform: lineDrawn ? 'scaleY(1)' : 'scaleY(0)' }}
+                />
                 {sortedExperience.map((exp, idx) => (
                   <li key={exp.id} className="relative pl-9">
                     <Reveal direction="right" delay={idx * 110}>

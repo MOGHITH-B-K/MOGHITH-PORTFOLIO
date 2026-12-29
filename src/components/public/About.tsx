@@ -80,7 +80,12 @@ export const About: React.FC<AboutProps> = ({ profile }) => {
 
           <Reveal direction="right" delay={140}>
           <div className="graph-paper border-2 border-[var(--ink)] rounded-2xl p-6 pt-5">
-            <h3 className="font-display font-bold text-xl text-[var(--ink)] mb-3">Skills and tools</h3>
+            <h3 className="font-display font-bold text-xl text-[var(--ink)] mb-3 flex items-center gap-2.5">
+              <span className="rotate-slow inline-block text-[var(--signal)]" aria-hidden="true">
+                ✦
+              </span>
+              Skills and tools
+            </h3>
             {skills.length > 0 ? (
               <p className="font-display font-semibold text-[1.3rem] leading-[1.45] text-[var(--accent-deep)]">
                 {skills.map((skill, idx) => (

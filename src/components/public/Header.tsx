@@ -48,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({ brandName = 'Moghith B K', secti
 
           <a
             href="#contact"
-            className="text-sm font-semibold text-[var(--surface)] bg-[var(--accent)] px-4 py-2 rounded-lg hover:bg-[var(--accent-deep)] transition-colors"
+            className="btn-pop text-sm font-semibold text-[var(--surface)] bg-[var(--accent)] px-4 py-2 rounded-lg hover:bg-[var(--accent-deep)]"
           >
             Get in touch
           </a>

@@ -44,6 +44,28 @@ export const App: React.FC = () => {
   }, [adminToken, adminTokenExpiresAt]);
 
   const isMountedRef = useRef(true);
+  const progressRef = useRef<HTMLDivElement | null>(null);
+
+  // Reading progress bar: scaleX tracks scroll position in real time.
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const el = progressRef.current;
+        if (!el) return;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+        el.style.transform = `scaleX(${progress})`;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -191,6 +213,13 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen text-[var(--ink)]">
+      {/* Reading progress bar */}
+      <div
+        ref={progressRef}
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 h-[3px] z-[60] bg-[var(--signal)] origin-left"
+        style={{ transform: 'scaleX(0)' }}
+      />
       {/* Toast Notification */}
       <Toast message={toastMessage} onClose={handleCloseToast} />
 

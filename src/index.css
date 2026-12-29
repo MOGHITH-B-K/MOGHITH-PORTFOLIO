@@ -222,6 +222,72 @@ textarea:focus-visible,
   to { background-size: 100% 38%; }
 }
 
+/* Film grain over the whole site (print texture, purely decorative). */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+/* Giant outlined section numerals (DOM order, driven by section order). */
+main {
+  counter-reset: graphic-sec;
+}
+section[id] {
+  counter-increment: graphic-sec;
+  position: relative;
+  isolation: isolate;
+}
+section[id]::before {
+  content: counter(graphic-sec, decimal-leading-zero);
+  position: absolute;
+  top: 0.75rem;
+  right: 1.25rem;
+  z-index: -1;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(4rem, 10vw, 7.5rem);
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(30, 91, 74, 0.2);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Diagonal hazard stripes band. */
+.stripe-band {
+  height: 14px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--signal) 0,
+    var(--signal) 10px,
+    var(--ink) 10px,
+    var(--ink) 20px
+  );
+}
+
+/* Buttons with a hard offset shadow that grows on hover. */
+.btn-pop {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.btn-pop:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+/* Print-style offset shadow for the big hero name. */
+.title-offset {
+  text-shadow: 5px 5px 0 rgba(30, 91, 74, 0.16);
+}
+
 /* Project index numerals fill with pine on row hover. */
 .project-row .project-index {
   transition: color 0.3s ease;
@@ -262,6 +328,13 @@ textarea:focus-visible,
   }
   .hl-sweep {
     background-size: 100% 38%;
+  }
+  .btn-pop {
+    transition: none;
+  }
+  .btn-pop:hover {
+    transform: none;
+    box-shadow: none;
   }
 }
 

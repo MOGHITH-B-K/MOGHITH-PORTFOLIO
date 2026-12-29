@@ -117,6 +117,15 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
     if (stackRef.current) stackRef.current.style.transform = '';
   };
 
+  // Cursor glow: a soft pine light following the pointer across the hero.
+  const glowRef = useRef<HTMLDivElement | null>(null);
+  const handleGlow = (e: React.MouseEvent<HTMLDivElement>) => {
+    const glow = glowRef.current;
+    if (!glow || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    glow.style.transform = `translate3d(${(e.clientX - rect.left - 210).toFixed(1)}px, ${(e.clientY - rect.top - 210).toFixed(1)}px, 0)`;
+  };
+
   // Graphic watermark drifting sideways as the page scrolls.
   const watermarkRef = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
@@ -139,7 +148,13 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
   }, []);
 
   return (
-    <div className="graph-paper relative overflow-hidden border-b-2 border-[var(--ink)]">
+    <div className="graph-paper relative overflow-hidden border-b-2 border-[var(--ink)]" onMouseMove={handleGlow}>
+      <div
+        ref={glowRef}
+        aria-hidden="true"
+        className="absolute top-0 left-0 w-[420px] h-[420px] rounded-full pointer-events-none will-change-transform"
+        style={{ background: 'radial-gradient(circle, rgba(30,91,74,0.14) 0%, transparent 65%)' }}
+      />
       <span
         ref={watermarkRef}
         aria-hidden="true"
@@ -160,7 +175,7 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
               Available for hire
             </p>
 
-            <h1 className="font-display font-extrabold text-5xl sm:text-6xl lg:text-[4.4rem] tracking-tight leading-[0.98] text-[var(--ink)]">
+            <h1 className="title-offset font-display font-extrabold text-5xl sm:text-6xl lg:text-[4.4rem] tracking-tight leading-[0.98] text-[var(--ink)]">
               {profile.name}
             </h1>
 
@@ -179,7 +194,7 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
             <div className="flex flex-wrap items-center gap-3 mt-9">
               <a
                 href="#contact"
-                className="inline-flex items-center px-6 py-3 rounded-lg text-[0.98rem] font-semibold text-[var(--surface)] bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors"
+                className="btn-pop inline-flex items-center px-6 py-3 rounded-lg text-[0.98rem] font-semibold text-[var(--surface)] bg-[var(--accent)] hover:bg-[var(--accent-deep)]"
               >
                 Get in touch
               </a>
@@ -188,7 +203,7 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
                   href={resumeHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-[0.98rem] font-semibold text-[var(--ink)] border-2 border-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--surface)] transition-colors"
+                  className="btn-pop inline-flex items-center gap-2 px-6 py-3 rounded-lg text-[0.98rem] font-semibold text-[var(--ink)] border-2 border-[var(--ink)] bg-[var(--surface)] hover:bg-[var(--ink)] hover:text-[var(--surface)]"
                 >
                   <FileText size={16} aria-hidden="true" />
                   Download CV

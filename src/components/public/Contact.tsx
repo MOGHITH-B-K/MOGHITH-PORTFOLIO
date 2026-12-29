@@ -10,8 +10,15 @@ interface ContactProps {
 
 export const Contact: React.FC<ContactProps> = ({ contact }) => {
   return (
-    <section id="contact" className="py-16 sm:py-24">
-      <div className="max-w-[1080px] mx-auto px-6">
+    <section id="contact" className="relative overflow-hidden py-16 sm:py-24">
+      <span
+        aria-hidden="true"
+        className="absolute -bottom-8 right-0 font-display font-extrabold text-[8rem] sm:text-[13rem] leading-none text-transparent pointer-events-none select-none"
+        style={{ WebkitTextStroke: '1.5px rgba(30,91,74,0.13)' }}
+      >
+        Hello
+      </span>
+      <div className="relative max-w-[1080px] mx-auto px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-20 items-start">
           <Reveal direction="left">
           <div>
@@ -20,7 +27,7 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
               Get in touch
             </p>
             <h2 className="font-display font-extrabold text-4xl sm:text-5xl leading-[1.05] tracking-tight text-[var(--ink)]">
-              Let's build something worth building.
+              <span className="hl-sweep">Let's build something worth building.</span>
             </h2>
             <p className="text-[var(--ink-dim)] mt-5 text-lg leading-relaxed max-w-[44ch]">
               {contact.sub ||

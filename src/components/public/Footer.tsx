@@ -11,7 +11,7 @@ export const Footer: React.FC<FooterProps> = ({ name, isConnected }) => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-[var(--ink)] text-[var(--surface)]">
+    <footer className="bg-[var(--ink)] text-[var(--surface)] border-t-4 border-[var(--signal)]">
       <Reveal direction="scale">
       <div className="max-w-[1080px] mx-auto px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <p className="font-display font-bold text-lg">

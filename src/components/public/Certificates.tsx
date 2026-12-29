@@ -24,7 +24,7 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
               Credentials
             </p>
             <h2 className="font-display font-extrabold text-4xl sm:text-[2.75rem] leading-none tracking-tight text-[var(--ink)]">
-              Certificates
+              <span className="hl-sweep">Certificates</span>
             </h2>
           </div>
           <p className="text-[0.95rem] font-semibold text-[var(--ink-faint)] tabular-nums">
@@ -61,7 +61,7 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
                       className="w-14 h-14 rounded-xl object-cover border-2 border-[var(--ink)] shrink-0"
                     />
                   ) : (
-                    <span className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--surface)] transition-colors duration-200 flex items-center justify-center shrink-0" aria-hidden="true">
+                    <span className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--surface)] group-hover:-rotate-6 transition-all duration-200 flex items-center justify-center shrink-0" aria-hidden="true">
                       <Award size={22} />
                     </span>
                   )}

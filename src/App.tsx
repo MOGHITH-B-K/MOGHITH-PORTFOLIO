@@ -18,6 +18,7 @@ import { Footer } from './components/public/Footer';
 import { AdminLogin } from './components/admin/AdminLogin';
 import { AdminConsole } from './components/admin/AdminConsole';
 import { Toast } from './components/common/Toast';
+import { MarqueeStrip } from './components/common/MarqueeStrip';
 import { sanitizeSectionOrder } from './utils/order';
 
 export const App: React.FC = () => {
@@ -226,6 +227,7 @@ export const App: React.FC = () => {
               certificates={data.certificates}
               socials={data.contact.socials || []}
             />
+            <MarqueeStrip items={data.profile.skills || []} />
             {sectionOrder.map((key) => {
               switch (key) {
                 case 'about':

@@ -186,6 +186,42 @@ textarea:focus-visible,
   }
 }
 
+/* Marquee strip: skills ticker between hero and content sections. */
+@keyframes marqueeMove {
+  to { transform: translateX(-50%); }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeMove 24s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Rotating circular badge on the hero photo. */
+@keyframes rotate360 {
+  to { transform: rotate(360deg); }
+}
+.rotate-slow {
+  animation: rotate360 16s linear infinite;
+}
+
+/* Heading highlight sweep, triggered when its section reveal fires. */
+.hl-sweep {
+  background-image: linear-gradient(to right, rgba(30, 91, 74, 0.18), rgba(30, 91, 74, 0.18));
+  background-repeat: no-repeat;
+  background-position: 0 82%;
+  background-size: 0% 38%;
+}
+.reveal.is-visible .hl-sweep {
+  animation: hlSweep 1s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+@keyframes hlSweep {
+  from { background-size: 0% 38%; }
+  to { background-size: 100% 38%; }
+}
+
 /* Project index numerals fill with pine on row hover. */
 .project-row .project-index {
   transition: color 0.3s ease;
@@ -218,6 +254,14 @@ textarea:focus-visible,
   .timeline-draw-line {
     transform: scaleY(1) !important;
     transition: none !important;
+  }
+  .marquee-track,
+  .rotate-slow,
+  .reveal.is-visible .hl-sweep {
+    animation: none;
+  }
+  .hl-sweep {
+    background-size: 100% 38%;
   }
 }
 

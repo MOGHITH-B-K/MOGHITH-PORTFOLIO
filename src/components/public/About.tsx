@@ -47,7 +47,7 @@ export const About: React.FC<AboutProps> = ({ profile }) => {
               Background
             </p>
             <h2 className="font-display font-extrabold text-4xl sm:text-[2.75rem] leading-none tracking-tight text-[var(--ink)]">
-              About me
+              <span className="hl-sweep">About me</span>
             </h2>
           </div>
           {profile.location && (

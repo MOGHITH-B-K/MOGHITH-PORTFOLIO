@@ -117,9 +117,38 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
     if (stackRef.current) stackRef.current.style.transform = '';
   };
 
+  // Graphic watermark drifting sideways as the page scrolls.
+  const watermarkRef = useRef<HTMLSpanElement | null>(null);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        if (watermarkRef.current) {
+          watermarkRef.current.style.transform = `translateX(${(-window.scrollY * 0.12).toFixed(1)}px)`;
+        }
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
   return (
-    <div className="graph-paper border-b-2 border-[var(--ink)]">
-      <div className="max-w-[1080px] mx-auto px-6 pt-14 pb-16 sm:pt-20 sm:pb-24">
+    <div className="graph-paper relative overflow-hidden border-b-2 border-[var(--ink)]">
+      <span
+        ref={watermarkRef}
+        aria-hidden="true"
+        className="absolute top-20 left-0 whitespace-nowrap font-display font-extrabold text-[10rem] sm:text-[14rem] leading-none text-transparent pointer-events-none select-none will-change-transform"
+        style={{ WebkitTextStroke: '1.5px rgba(30,91,74,0.15)' }}
+      >
+        {profile.name.toUpperCase()}
+      </span>
+      <div className="relative max-w-[1080px] mx-auto px-6 pt-14 pb-16 sm:pt-20 sm:pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.95fr] gap-12 lg:gap-16 items-start">
           {/* Left text column */}
           <div className="animate-fade-up pt-2">
@@ -212,7 +241,25 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
 
           {/* Right column: profile photo card */}
           <div className="animate-fade-up" onMouseMove={handleParallax} onMouseLeave={resetParallax}>
-            <div ref={stackRef} className="transition-transform duration-300 ease-out will-change-transform">
+            <div ref={stackRef} className="relative transition-transform duration-300 ease-out will-change-transform">
+              {/* Rotating badge overlapping the photo card corner */}
+              <div className="absolute -top-7 right-4 sm:-right-4 z-10 w-24 h-24 sm:w-28 sm:h-28" aria-hidden="true">
+                <div className="rotate-slow w-full h-full">
+                  <svg viewBox="0 0 120 120" className="w-full h-full drop-shadow-sm">
+                    <defs>
+                      <path id="badge-circle" d="M60,60 m-43,0 a43,43 0 1,1 86,0 a43,43 0 1,1 -86,0" />
+                    </defs>
+                    <circle cx="60" cy="60" r="58" fill="#f7f9f5" stroke="#17302a" strokeWidth="2" />
+                    <text fontSize="12" fontWeight="700" fill="#17302a" style={{ fontFamily: '"Bricolage Grotesque", sans-serif' }}>
+                      <textPath href="#badge-circle">OPEN TO WORK • OPEN TO WORK •</textPath>
+                    </text>
+                  </svg>
+                </div>
+                <span className="absolute inset-0 grid place-items-center">
+                  <span className="w-3 h-3 rounded-full bg-[var(--signal)]" />
+                </span>
+              </div>
+
               {/* Profile photo card: uploaded photo, or initials until one is added in admin */}
               <figure className="border-2 border-[var(--ink)] rounded-2xl overflow-hidden bg-[var(--surface)]">
                 {photoSrc ? (

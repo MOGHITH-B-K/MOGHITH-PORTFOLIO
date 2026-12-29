@@ -46,7 +46,7 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
               Career and studies
             </p>
             <h2 className="font-display font-extrabold text-4xl sm:text-[2.75rem] leading-none tracking-tight text-[var(--ink)]">
-              Experience and education
+              <span className="hl-sweep">Experience and education</span>
             </h2>
           </div>
           <p className="text-[0.95rem] font-semibold text-[var(--ink-faint)] tabular-nums">
@@ -76,7 +76,7 @@ export const ExperienceEducation: React.FC<ExperienceEducationProps> = ({ experi
                   <li key={exp.id} className="relative pl-9">
                     <Reveal direction="right" delay={idx * 110}>
                     <span
-                      className="absolute -left-[9px] top-2 w-4 h-4 rounded-full bg-[var(--bg)] border-[3px] border-[var(--accent)]"
+                      className="animate-pulse-dot absolute -left-[9px] top-2 w-4 h-4 rounded-full bg-[var(--bg)] border-[3px] border-[var(--accent)]"
                       aria-hidden="true"
                     />
                     <p className="text-[0.95rem] font-semibold text-[var(--signal)] tabular-nums">{exp.period}</p>

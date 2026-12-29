@@ -22,7 +22,7 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
               Selected work
             </p>
             <h2 className="font-display font-extrabold text-4xl sm:text-[2.75rem] leading-none tracking-tight text-[var(--ink)]">
-              Projects
+              <span className="hl-sweep">Projects</span>
             </h2>
           </div>
           <p className="text-[0.95rem] font-semibold text-[var(--ink-faint)] tabular-nums">
@@ -98,18 +98,25 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
                   </div>
 
                   {imgSrc ? (
-                    <div className={`lg:col-span-5 ${flip ? 'lg:order-1' : ''}`}>
+                    <div className={`relative lg:col-span-5 ${flip ? 'lg:order-1' : ''}`}>
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 translate-x-3 translate-y-3 rounded-2xl border-2 border-[var(--accent)]"
+                      />
                       <img
                         src={imgSrc}
                         alt={p.title}
                         loading={imgSrc.startsWith('data:') ? 'eager' : 'lazy'}
                         decoding={imgSrc.startsWith('data:') ? 'sync' : 'async'}
-                        className="w-full h-56 sm:h-64 object-cover rounded-2xl border-2 border-[var(--ink)] transition-transform duration-300 group-hover:scale-[1.02]"
+                        className="relative w-full h-56 sm:h-64 object-cover rounded-2xl border-2 border-[var(--ink)] transition-transform duration-300 group-hover:scale-[1.02]"
                       />
                     </div>
                   ) : (
-                    <div className={`hidden lg:block lg:col-span-5 ${flip ? 'lg:order-1' : ''}`} aria-hidden="true">
-                      <div className="graph-paper h-56 sm:h-64 rounded-2xl border-2 border-[var(--border-strong)]" />
+                    <div className={`relative hidden lg:block lg:col-span-5 ${flip ? 'lg:order-1' : ''}`} aria-hidden="true">
+                      <span
+                        className="absolute inset-0 translate-x-3 translate-y-3 rounded-2xl border-2 border-[var(--accent)]"
+                      />
+                      <div className="relative graph-paper h-56 sm:h-64 rounded-2xl border-2 border-[var(--border-strong)]" />
                     </div>
                   )}
                 </article>

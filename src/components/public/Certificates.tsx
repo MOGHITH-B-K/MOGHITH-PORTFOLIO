@@ -47,7 +47,7 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
               return (
                 <li
                   key={cert.id}
-                  className={`transition-transform duration-200 hover:translate-x-1 ${
+                  className={`group transition-transform duration-200 hover:translate-x-1 ${
                     idx === 0 ? 'pt-0 pb-6' : 'py-6 border-t-2 border-[var(--border)]'
                   }`}
                 >
@@ -61,7 +61,7 @@ export const Certificates: React.FC<CertificatesProps> = ({ certificates }) => {
                       className="w-14 h-14 rounded-xl object-cover border-2 border-[var(--ink)] shrink-0"
                     />
                   ) : (
-                    <span className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0" aria-hidden="true">
+                    <span className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--surface)] transition-colors duration-200 flex items-center justify-center shrink-0" aria-hidden="true">
                       <Award size={22} />
                     </span>
                   )}

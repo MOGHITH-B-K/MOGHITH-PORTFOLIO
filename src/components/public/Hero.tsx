@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowDown, FileText, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { FileText } from 'lucide-react';
 import { Profile, Experience, Project, Certificate, SocialLink } from '../../types/portfolio';
 import { sanitizeExternalUrl, sanitizeImageSrc } from '../../utils/url';
+import { sortByOrder } from '../../utils/order';
 
 interface HeroProps {
   profile: Profile;
@@ -54,116 +55,111 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
     return () => clearTimeout(timeoutId);
   }, [profile.role, effects.typewriter]);
 
-  const initials = (profile.name || 'M B')
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .slice(0, 3)
-    .toUpperCase();
+  const sortedProjects = useMemo(() => sortByOrder(projects), [projects]);
+  const [activeProjectIdx, setActiveProjectIdx] = useState(0);
+  const activeProject = sortedProjects[Math.min(activeProjectIdx, Math.max(0, sortedProjects.length - 1))];
+
+  const photoSrc = sanitizeImageSrc(profile.photo);
+  const resumeHref = sanitizeExternalUrl(profile.resume);
+
+  // Scatter geometry: x = number of technologies, y = position in the list
+  // (first project at the top). Both axes come from the real project data.
+  const maxTech = useMemo(
+    () => Math.max(1, ...sortedProjects.map((p) => (Array.isArray(p.tech) ? p.tech.length : 0))),
+    [sortedProjects]
+  );
+  const PLOT = { w: 520, h: 330, left: 44, right: 18, top: 20, bottom: 44 };
+  const plotW = PLOT.w - PLOT.left - PLOT.right;
+  const plotH = PLOT.h - PLOT.top - PLOT.bottom;
+  const xFor = (techCount: number) => PLOT.left + (techCount / (maxTech + 1)) * plotW;
+  const yFor = (idx: number) =>
+    sortedProjects.length <= 1 ? PLOT.top + plotH / 2 : PLOT.top + (idx / (sortedProjects.length - 1)) * plotH;
+  const xTicks = useMemo(() => {
+    const ticks: number[] = [];
+    for (let v = 0; v <= maxTech; v += Math.max(1, Math.ceil(maxTech / 4))) ticks.push(v);
+    if (ticks[ticks.length - 1] !== maxTech) ticks.push(maxTech);
+    return ticks;
+  }, [maxTech]);
+
+  const goToProjects = () => {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('projects')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
 
   return (
-    <div className="relative overflow-hidden pt-16 pb-20 border-b border-black/5">
-      {/* Background glow circle */}
-      <div
-        className="absolute -top-36 -right-28 w-[520px] h-[520px] rounded-full pointer-events-none opacity-70"
-        style={{
-          background: 'radial-gradient(circle, var(--accent-soft) 0%, transparent 70%)'
-        }}
-      />
-
-      <div className="max-w-[1080px] mx-auto px-6 relative">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_0.9fr] gap-12 lg:gap-14 items-center">
-          {/* Left Text Column */}
-          <div className="animate-fade-up">
-            {/* Availability Pill */}
-            <div className="inline-flex items-center gap-2.5 font-mono text-xs tracking-wider uppercase text-[#5c5954] bg-[#e7e7e5] border border-black/20 rounded-full px-4 py-1.5 mb-5 font-semibold">
+    <div className="graph-paper border-b-2 border-[var(--ink)]">
+      <div className="max-w-[1080px] mx-auto px-6 pt-14 pb-16 sm:pt-20 sm:pb-24">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.95fr] gap-12 lg:gap-16 items-start">
+          {/* Left text column */}
+          <div className="animate-fade-up pt-2">
+            <p className="flex items-center gap-2.5 text-[0.95rem] font-semibold text-[var(--accent)] mb-6">
               <span
-                className={`w-2 h-2 rounded-full bg-[#1a1a1a] ${
-                  effects.blink ? 'animate-pulse-dot' : ''
-                }`}
+                className={`w-2.5 h-2.5 rounded-full bg-[var(--accent)] ${effects.blink ? 'animate-pulse-dot' : ''}`}
+                aria-hidden="true"
               />
               Available for hire
-            </div>
+            </p>
 
-            <h1 className="font-display font-normal text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.08] text-[var(--ink)]">
-              Hi, I'm <em className="italic text-[var(--accent)] font-normal">{profile.name}</em>
+            <h1 className="font-display font-extrabold text-5xl sm:text-6xl lg:text-[4.4rem] tracking-tight leading-[0.98] text-[var(--ink)]">
+              {profile.name}
             </h1>
 
-            {/* Role with Typewriter */}
             <div
-              className={`font-mono text-sm tracking-widest uppercase text-[var(--accent)] font-medium my-4 ${
+              className={`text-lg sm:text-xl font-semibold text-[var(--accent)] mt-4 min-h-[1.6em] ${
                 effects.typewriter ? 'typing-cursor' : ''
               }`}
             >
               {typedRole}
             </div>
 
-            <p className="text-base sm:text-lg text-[var(--ink-dim)] max-w-[46ch] leading-relaxed">
+            <p className="text-lg text-[var(--ink-dim)] max-w-[46ch] leading-relaxed mt-3">
               {profile.tagline || 'I build clean, reliable web experiences — from idea to deployment.'}
             </p>
 
-            {/* Actions */}
-            <div className="flex flex-wrap items-center gap-3.5 mt-8">
+            <div className="flex flex-wrap items-center gap-3 mt-9">
               <a
                 href="#contact"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
-                style={{
-                  background: 'linear-gradient(180deg, #d4551c, #c2410c 65%)',
-                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22), 0 1px 3px rgba(194,65,12,0.35)'
-                }}
+                className="inline-flex items-center px-6 py-3 rounded-lg text-[0.98rem] font-semibold text-[var(--surface)] bg-[var(--accent)] hover:bg-[var(--accent-deep)] transition-colors"
               >
                 Get in touch
-                <ArrowDown size={16} />
               </a>
-
-              {(() => {
-                const resumeHref = sanitizeExternalUrl(profile.resume);
-                if (!resumeHref) return null;
-                return (
-                  <a
-                    href={resumeHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-[var(--ink)] border border-[var(--border-strong)] bg-transparent hover:bg-white transition-all hover:-translate-y-0.5"
-                  >
-                    <FileText size={16} />
-                    Download CV
-                  </a>
-                );
-              })()}
+              {resumeHref && (
+                <a
+                  href={resumeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-[0.98rem] font-semibold text-[var(--ink)] border-2 border-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--surface)] transition-colors"
+                >
+                  <FileText size={16} aria-hidden="true" />
+                  Download CV
+                </a>
+              )}
             </div>
 
-            {/* Quick Stats Banner */}
-            <div className="flex items-center mt-9 bg-white border border-[var(--border)] rounded-2xl shadow-sm overflow-hidden w-fit">
-              <div className="px-5 py-3 text-center border-r border-[var(--border)]">
-                <b className="block font-display text-2xl font-normal leading-tight text-[var(--ink)]">
+            {/* Counts as plain facts, no boxed banner */}
+            <dl className="flex flex-wrap gap-x-12 gap-y-5 mt-12">
+              <div className="flex flex-col">
+                <dt className="order-2 text-[0.92rem] font-semibold text-[var(--ink-dim)]">Roles held</dt>
+                <dd className="order-1 font-display font-extrabold text-4xl leading-none text-[var(--accent)] tabular-nums">
                   {experience.length}
-                </b>
-                <span className="font-mono text-[0.62rem] tracking-widest uppercase text-[var(--ink-faint)]">
-                  Roles
-                </span>
+                </dd>
               </div>
-              <div className="px-5 py-3 text-center border-r border-[var(--border)]">
-                <b className="block font-display text-2xl font-normal leading-tight text-[var(--ink)]">
+              <div className="flex flex-col">
+                <dt className="order-2 text-[0.92rem] font-semibold text-[var(--ink-dim)]">Projects</dt>
+                <dd className="order-1 font-display font-extrabold text-4xl leading-none text-[var(--accent)] tabular-nums">
                   {projects.length}
-                </b>
-                <span className="font-mono text-[0.62rem] tracking-widest uppercase text-[var(--ink-faint)]">
-                  Projects
-                </span>
+                </dd>
               </div>
-              <div className="px-5 py-3 text-center">
-                <b className="block font-display text-2xl font-normal leading-tight text-[var(--ink)]">
+              <div className="flex flex-col">
+                <dt className="order-2 text-[0.92rem] font-semibold text-[var(--ink-dim)]">Certificates</dt>
+                <dd className="order-1 font-display font-extrabold text-4xl leading-none text-[var(--accent)] tabular-nums">
                   {certificates.length}
-                </b>
-                <span className="font-mono text-[0.62rem] tracking-widest uppercase text-[var(--ink-faint)]">
-                  Certs
-                </span>
+                </dd>
               </div>
-            </div>
+            </dl>
 
-            {/* Quick Hero Socials */}
             {socials.length > 0 && (
-              <div className="flex flex-wrap gap-2.5 mt-6">
+              <div className="flex flex-wrap gap-x-6 gap-y-2 mt-9">
                 {socials.map((s, idx) => {
                   const href = sanitizeExternalUrl(s.url);
                   if (!href) return null;
@@ -173,7 +169,7 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-[var(--ink-dim)] border border-[var(--border)] bg-white/70 hover:bg-white hover:text-[var(--ink)] transition-colors"
+                      className="text-[0.98rem] font-semibold text-[var(--ink)] underline decoration-[var(--signal)] decoration-2 underline-offset-4 hover:text-[var(--accent)] transition-colors"
                     >
                       {s.label}
                     </a>
@@ -183,37 +179,144 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
             )}
           </div>
 
-          {/* Right Photo Column */}
-          <div className="flex justify-center lg:justify-end">
-            <div className="relative group mr-3 mb-3">
-              {(() => {
-                const photoSrc = sanitizeImageSrc(profile.photo);
-                return photoSrc ? (
-                  <img
-                    src={photoSrc}
-                    alt={profile.name}
-                    decoding="async"
-                    fetchPriority="high"
-                    className="w-[260px] sm:w-[280px] h-[260px] sm:h-[280px] rounded-2xl object-cover object-top border-4 border-white shadow-[14px_16px_0_-2px_var(--ink),16px_20px_44px_rgba(26,26,26,0.18)] transition-all duration-200 group-hover:-translate-x-1 group-hover:-translate-y-1 group-hover:shadow-[19px_21px_0_-2px_var(--ink),20px_24px_48px_rgba(26,26,26,0.2)]"
-                  />
-                ) : (
-                  <div className="w-[260px] sm:w-[280px] h-[260px] sm:h-[280px] rounded-2xl flex items-center justify-center font-display text-6xl text-white bg-gradient-to-br from-[#141210] to-[#4a4036] border-4 border-white shadow-[14px_16px_0_-2px_var(--ink)]">
-                    {initials}
-                  </div>
-                );
-              })()}
+          {/* Right column: interactive project plot, the hero's memorable element */}
+          <div className="animate-fade-up">
+            <div className="bg-[var(--surface)] border-2 border-[var(--ink)] rounded-2xl overflow-hidden">
+              {photoSrc && (
+                <img
+                  src={photoSrc}
+                  alt={profile.name}
+                  decoding="async"
+                  fetchPriority="high"
+                  className="w-full h-44 object-cover object-top border-b-2 border-[var(--ink)]"
+                />
+              )}
+              <div className="p-5 sm:p-6">
+                <div className="flex items-baseline justify-between gap-4">
+                  <h2 className="font-display font-bold text-xl text-[var(--ink)]">Projects, plotted</h2>
+                  <span className="text-sm font-semibold text-[var(--ink-faint)] tabular-nums">
+                    {sortedProjects.length} {sortedProjects.length === 1 ? 'project' : 'projects'}
+                  </span>
+                </div>
+                <p className="text-sm text-[var(--ink-dim)] mt-1.5 leading-relaxed">
+                  Each point is a project. Across counts its technologies; down is its place in the list. Choose a point
+                  to inspect it.
+                </p>
 
-              {/* Status Badge Tag */}
-              <div
-                className="absolute -bottom-3 -left-3 z-10 text-white rounded-full px-3.5 py-1.5 font-mono text-[0.64rem] tracking-wider uppercase font-semibold flex items-center gap-2 shadow-lg"
-                style={{
-                  background: 'linear-gradient(180deg, #35322d, #141210 70%)',
-                  border: '1px solid rgba(255,255,255,0.14)',
-                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12)'
-                }}
-              >
-                <Sparkles size={13} className="text-amber-400" />
-                Available for hire
+                {sortedProjects.length === 0 ? (
+                  <p className="text-sm text-[var(--ink-faint)] mt-6">No projects to plot yet.</p>
+                ) : (
+                  <>
+                    <svg
+                      viewBox={`0 0 ${PLOT.w} ${PLOT.h}`}
+                      className="w-full h-auto mt-4"
+                      role="group"
+                      aria-label="Scatter plot of projects by number of technologies used"
+                    >
+                      {/* row guides */}
+                      {sortedProjects.map((p, idx) => (
+                        <line
+                          key={`guide-${p.id}`}
+                          x1={PLOT.left}
+                          x2={PLOT.w - PLOT.right}
+                          y1={yFor(idx)}
+                          y2={yFor(idx)}
+                          stroke="rgba(23,48,42,0.1)"
+                          strokeWidth="1"
+                        />
+                      ))}
+                      {/* axes */}
+                      <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.h - PLOT.bottom} stroke="#17302a" strokeWidth="2" />
+                      <line x1={PLOT.left} x2={PLOT.w - PLOT.right} y1={PLOT.h - PLOT.bottom} y2={PLOT.h - PLOT.bottom} stroke="#17302a" strokeWidth="2" />
+                      {/* x ticks */}
+                      {xTicks.map((v) => (
+                        <g key={`tick-${v}`}>
+                          <line x1={xFor(v)} x2={xFor(v)} y1={PLOT.h - PLOT.bottom} y2={PLOT.h - PLOT.bottom + 6} stroke="#17302a" strokeWidth="2" />
+                          <text x={xFor(v)} y={PLOT.h - PLOT.bottom + 24} textAnchor="middle" fontSize="13" fontWeight="600" fill="#465c54">
+                            {v}
+                          </text>
+                        </g>
+                      ))}
+                      <text x={PLOT.left + plotW / 2} y={PLOT.h - 6} textAnchor="middle" fontSize="13" fontWeight="600" fill="#465c54">
+                        Technologies used
+                      </text>
+                      <text
+                        x={14}
+                        y={PLOT.top + plotH / 2}
+                        textAnchor="middle"
+                        fontSize="13"
+                        fontWeight="600"
+                        fill="#465c54"
+                        transform={`rotate(-90 14 ${PLOT.top + plotH / 2})`}
+                      >
+                        Project order
+                      </text>
+
+                      {/* points */}
+                      {sortedProjects.map((p, idx) => {
+                        const cx = xFor(Array.isArray(p.tech) ? p.tech.length : 0);
+                        const cy = yFor(idx);
+                        const isActive = idx === activeProjectIdx;
+                        const labelAnchor = cx > PLOT.w * 0.62 ? 'end' : 'start';
+                        const labelX = labelAnchor === 'end' ? cx - 14 : cx + 14;
+                        return (
+                          <g
+                            key={p.id}
+                            tabIndex={0}
+                            role="button"
+                            aria-label={`${p.title}. Show details and go to projects.`}
+                            className="cursor-pointer outline-none"
+                            onMouseEnter={() => setActiveProjectIdx(idx)}
+                            onFocus={() => setActiveProjectIdx(idx)}
+                            onClick={goToProjects}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                goToProjects();
+                              }
+                            }}
+                          >
+                            <circle cx={cx} cy={cy} r="16" fill="transparent" />
+                            <circle
+                              cx={cx}
+                              cy={cy}
+                              r={isActive ? 9 : 7}
+                              fill={isActive ? '#b84a1b' : '#1e5b4a'}
+                              stroke="#f7f9f5"
+                              strokeWidth="2.5"
+                            />
+                            {isActive && (
+                              <text
+                                x={labelX}
+                                y={cy + 5}
+                                textAnchor={labelAnchor}
+                                fontSize="17"
+                                fontWeight="700"
+                                fill="#17302a"
+                                style={{ fontFamily: '"Bricolage Grotesque", sans-serif' }}
+                              >
+                                {p.title}
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+                    </svg>
+
+                    <div className="border-t-2 border-[var(--ink)] mt-3 pt-4 min-h-[3.6rem]" aria-live="polite">
+                      {activeProject && (
+                        <>
+                          <p className="font-display font-bold text-lg leading-snug text-[var(--ink)]">{activeProject.title}</p>
+                          {Array.isArray(activeProject.tech) && activeProject.tech.length > 0 && (
+                            <p className="text-sm font-semibold text-[var(--accent)] mt-1">
+                              {activeProject.tech.join(', ')}
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>

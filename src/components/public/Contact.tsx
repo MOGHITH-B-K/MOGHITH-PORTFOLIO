@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, Phone, MapPin, ExternalLink } from 'lucide-react';
+import { Mail, Phone, MapPin } from 'lucide-react';
 import { Contact as ContactType } from '../../types/portfolio';
 import { sanitizeExternalUrl } from '../../utils/url';
 
@@ -9,26 +9,24 @@ interface ContactProps {
 
 export const Contact: React.FC<ContactProps> = ({ contact }) => {
   return (
-    <section id="contact" className="py-20">
+    <section id="contact" className="py-16 sm:py-24">
       <div className="max-w-[1080px] mx-auto px-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-16 items-start">
-          {/* Left Heading Column */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-20 items-start">
           <div>
-            <div className="font-mono text-xs tracking-widest uppercase text-[var(--ink-dim)] flex items-center gap-2 mb-3">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />
-              Get in Touch
-            </div>
-            <h2 className="font-display font-normal text-4xl sm:text-5xl text-[var(--ink)] leading-tight">
-              Let's build something <em className="italic text-[var(--accent)]">remarkable</em> together.
+            <p className="flex items-center gap-2.5 text-[0.95rem] font-semibold text-[var(--accent)] mb-3">
+              <span className="w-2.5 h-2.5 bg-[var(--signal)]" aria-hidden="true" />
+              Get in touch
+            </p>
+            <h2 className="font-display font-extrabold text-4xl sm:text-5xl leading-[1.05] tracking-tight text-[var(--ink)]">
+              Let's build something worth building.
             </h2>
-            <p className="text-[var(--ink-dim)] mt-4 text-base sm:text-lg max-w-[42ch] leading-relaxed text-justify hyphens-auto">
+            <p className="text-[var(--ink-dim)] mt-5 text-lg leading-relaxed max-w-[44ch]">
               {contact.sub ||
                 'Have a project in mind, a question, or just want to say hello? My inbox is always open.'}
             </p>
 
-            {/* Social Links Row */}
             {contact.socials && contact.socials.length > 0 && (
-              <div className="flex flex-wrap gap-3 mt-8">
+              <div className="flex flex-wrap gap-x-7 gap-y-3 mt-9">
                 {contact.socials.map((s, idx) => {
                   const href = sanitizeExternalUrl(s.url);
                   if (!href) return null;
@@ -38,10 +36,9 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold border-2 border-[var(--border-strong)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-white hover:border-[var(--ink)] transition-all duration-150"
+                      className="font-semibold text-[var(--ink)] underline decoration-[var(--signal)] decoration-2 underline-offset-4 hover:text-[var(--accent)] transition-colors"
                     >
-                      <span>{s.label}</span>
-                      <ExternalLink size={14} />
+                      {s.label}
                     </a>
                   );
                 })}
@@ -49,59 +46,46 @@ export const Contact: React.FC<ContactProps> = ({ contact }) => {
             )}
           </div>
 
-          {/* Right Contact Info Cards */}
-          <div className="space-y-3">
+          <div>
             {contact.email && (
-              <a
-                href={`mailto:${contact.email}`}
-                className="flex items-center gap-4 p-4 sm:p-5 rounded-2xl border border-[var(--border)] bg-white shadow-sm hover:shadow-md transition-shadow group"
-              >
-                <div className="w-11 h-11 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                  <Mail size={18} />
-                </div>
-                <div>
-                  <div className="font-mono text-[0.66rem] tracking-widest uppercase text-[var(--ink-faint)]">
-                    Email
-                  </div>
-                  <div className="font-semibold text-base text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors break-all">
-                    {contact.email}
-                  </div>
-                </div>
-              </a>
+              <div className="border-t-2 border-[var(--ink)] py-6">
+                <p className="flex items-center gap-2 text-[0.95rem] font-semibold text-[var(--accent)]">
+                  <Mail size={16} aria-hidden="true" />
+                  Email
+                </p>
+                <a
+                  href={`mailto:${contact.email}`}
+                  className="font-display font-bold text-[1.45rem] sm:text-[1.7rem] leading-snug text-[var(--ink)] break-all hover:text-[var(--accent)] transition-colors"
+                >
+                  {contact.email}
+                </a>
+              </div>
             )}
 
             {contact.phone && (
-              <a
-                href={`tel:${contact.phone}`}
-                className="flex items-center gap-4 p-4 sm:p-5 rounded-2xl border border-[var(--border)] bg-white shadow-sm hover:shadow-md transition-shadow group"
-              >
-                <div className="w-11 h-11 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                  <Phone size={18} />
-                </div>
-                <div>
-                  <div className="font-mono text-[0.66rem] tracking-widest uppercase text-[var(--ink-faint)]">
-                    Phone
-                  </div>
-                  <div className="font-semibold text-base text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
-                    {contact.phone}
-                  </div>
-                </div>
-              </a>
+              <div className="border-t-2 border-[var(--border)] py-6">
+                <p className="flex items-center gap-2 text-[0.95rem] font-semibold text-[var(--accent)]">
+                  <Phone size={16} aria-hidden="true" />
+                  Phone
+                </p>
+                <a
+                  href={`tel:${contact.phone}`}
+                  className="font-display font-bold text-[1.45rem] sm:text-[1.7rem] leading-snug text-[var(--ink)] tabular-nums hover:text-[var(--accent)] transition-colors"
+                >
+                  {contact.phone}
+                </a>
+              </div>
             )}
 
             {contact.location && (
-              <div className="flex items-center gap-4 p-4 sm:p-5 rounded-2xl border border-[var(--border)] bg-white shadow-sm">
-                <div className="w-11 h-11 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center flex-shrink-0">
-                  <MapPin size={18} />
-                </div>
-                <div>
-                  <div className="font-mono text-[0.66rem] tracking-widest uppercase text-[var(--ink-faint)]">
-                    Location
-                  </div>
-                  <div className="font-semibold text-base text-[var(--ink)]">
-                    {contact.location}
-                  </div>
-                </div>
+              <div className="border-t-2 border-b-2 border-[var(--border)] py-6">
+                <p className="flex items-center gap-2 text-[0.95rem] font-semibold text-[var(--accent)]">
+                  <MapPin size={16} aria-hidden="true" />
+                  Location
+                </p>
+                <p className="font-display font-bold text-[1.45rem] sm:text-[1.7rem] leading-snug text-[var(--ink)]">
+                  {contact.location}
+                </p>
               </div>
             )}
           </div>

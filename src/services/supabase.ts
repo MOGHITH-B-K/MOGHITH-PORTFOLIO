@@ -159,6 +159,39 @@ export function saveCachedPortfolio(data: PortfolioData): void {
   }
 }
 
+// Admin saves go through /api/admin/content (token-verified, service-role
+// writes on the server) whenever an admin token is present. App.tsx keeps
+// this in sync with the in-memory login token; it is never persisted.
+let adminApiToken: string | null = null;
+
+export function setAdminApiToken(token: string | null): void {
+  adminApiToken = token && token.length > 0 ? token : null;
+}
+
+async function persistViaAdminApi(body: Record<string, any>): Promise<{ ok: boolean; count?: number; error?: string }> {
+  if (!adminApiToken) {
+    return { ok: false, error: 'Admin session missing. Sign in again.' };
+  }
+  try {
+    const res = await fetch('/api/admin/content', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminApiToken}`
+      },
+      body: JSON.stringify(body),
+      cache: 'no-store'
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || payload.ok === false) {
+      return { ok: false, count: payload.count, error: payload.error || `Admin API error (${res.status})` };
+    }
+    return { ok: true, count: payload.count };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Could not reach the admin API.' };
+  }
+}
+
 let clientInstance: SupabaseClient | null = null;
 let currentClientUrl = '';
 let currentClientSignature = '';
@@ -406,6 +439,10 @@ export async function persistItem(
     console.warn('Optimistic cache update error:', e);
   }
 
+  if (adminApiToken) {
+    return persistViaAdminApi({ table, payload, action });
+  }
+
   const sb = getSupabaseClient();
   const creds = getSavedCredentials();
   if (!sb) {
@@ -441,6 +478,10 @@ export async function persistBatch(
     saveCachedPortfolio(nextCached);
   } catch (e) {
     console.warn('Optimistic batch cache update error:', e);
+  }
+
+  if (adminApiToken) {
+    return persistViaAdminApi({ table, payload: items, action: 'upsert' });
   }
 
   const sb = getSupabaseClient();
@@ -551,13 +592,20 @@ export async function testSupabaseConnectivity(timeoutMs: number = 5000): Promis
 export async function syncAllToSupabase(
   data: PortfolioData
 ): Promise<{ ok: boolean; count: number; error?: string }> {
+  saveCachedPortfolio(data);
+
+  if (adminApiToken) {
+    const localCount =
+      2 + data.experience.length + data.education.length + data.projects.length + data.certificates.length;
+    const res = await persistViaAdminApi({ data });
+    return { ok: res.ok, count: res.count ?? (res.ok ? localCount : 0), error: res.error };
+  }
+
   const sb = getSupabaseClient();
   const creds = getSavedCredentials();
   if (!sb) {
     return { ok: false, count: 0, error: 'Supabase client not connected' };
   }
-
-  saveCachedPortfolio(data);
 
   const tasks: Array<{ table: PortfolioTableName; rows: any[] }> = [
     { table: 'profiles', rows: [data.profile] },

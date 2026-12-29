@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PortfolioData } from './types/portfolio';
 import {
   fetchPortfolioFromSupabase,
@@ -15,8 +15,14 @@ import { Projects } from './components/public/Projects';
 import { Certificates } from './components/public/Certificates';
 import { Contact } from './components/public/Contact';
 import { Footer } from './components/public/Footer';
-import { AdminLogin } from './components/admin/AdminLogin';
-import { AdminConsole } from './components/admin/AdminConsole';
+// Admin UI is code-split: it only downloads when someone opens #admin,
+// keeping the public bundle (what every visitor loads) much smaller.
+const AdminLogin = lazy(() =>
+  import('./components/admin/AdminLogin').then((m) => ({ default: m.AdminLogin }))
+);
+const AdminConsole = lazy(() =>
+  import('./components/admin/AdminConsole').then((m) => ({ default: m.AdminConsole }))
+);
 import { Toast } from './components/common/Toast';
 import { MarqueeStrip } from './components/common/MarqueeStrip';
 import { sanitizeSectionOrder } from './utils/order';
@@ -224,7 +230,14 @@ export const App: React.FC = () => {
       <Toast message={toastMessage} onClose={handleCloseToast} />
 
       {currentView === 'admin' ? (
-        isAdminAuthenticated ? (
+        <Suspense
+          fallback={
+            <div className="min-h-screen grid place-items-center">
+              <p className="font-display font-bold text-xl text-[var(--ink)]">Loading admin console…</p>
+            </div>
+          }
+        >
+        {isAdminAuthenticated ? (
           <AdminConsole
             data={data}
             isConnected={isConnected}
@@ -239,7 +252,8 @@ export const App: React.FC = () => {
             onLoginSuccess={handleLoginSuccess}
             onBackToSite={handleBackToSite}
           />
-        )
+        )}
+        </Suspense>
       ) : (
         <div className="flex flex-col min-h-screen">
           <Header

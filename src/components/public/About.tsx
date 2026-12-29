@@ -1,6 +1,7 @@
 import React from 'react';
 import { MapPin } from 'lucide-react';
 import { Profile } from '../../types/portfolio';
+import { Reveal } from '../common/Reveal';
 
 interface AboutProps {
   profile: Profile;
@@ -17,6 +18,7 @@ export const About: React.FC<AboutProps> = ({ profile }) => {
   return (
     <section id="about" className="py-16 sm:py-20 border-b-2 border-[var(--ink)]">
       <div className="max-w-[1080px] mx-auto px-6">
+        <Reveal direction="up">
         <div className="flex items-end justify-between gap-4 flex-wrap mb-10">
           <div>
             <p className="flex items-center gap-2.5 text-[0.95rem] font-semibold text-[var(--accent)] mb-2">
@@ -34,13 +36,15 @@ export const About: React.FC<AboutProps> = ({ profile }) => {
             </p>
           )}
         </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-16 items-start">
+          <Reveal direction="left">
           <div className="space-y-5 text-[1.06rem] text-[var(--ink-dim)] leading-[1.8] max-w-[62ch]">
             {bioParagraphs.length > 0 ? (
               bioParagraphs.map((p, idx) =>
                 idx === 0 ? (
-                  <p key={idx} className="text-[1.18rem] text-[var(--ink)] leading-[1.7]">
+                  <p key={idx} className="text-[1.18rem] text-[var(--ink)] leading-[1.7] border-l-[3px] border-[var(--signal)] pl-4">
                     {p}
                   </p>
                 ) : (
@@ -51,8 +55,10 @@ export const About: React.FC<AboutProps> = ({ profile }) => {
               <p>I'm a developer who enjoys turning problems into simple, elegant solutions.</p>
             )}
           </div>
+          </Reveal>
 
-          <div className="border-t-[3px] border-[var(--accent)] pt-5">
+          <Reveal direction="right" delay={140}>
+          <div className="graph-paper border-2 border-[var(--ink)] rounded-2xl p-6 pt-5">
             <h3 className="font-display font-bold text-xl text-[var(--ink)] mb-3">Skills and tools</h3>
             {skills.length > 0 ? (
               <p className="font-display font-semibold text-[1.3rem] leading-[1.45] text-[var(--accent-deep)]">
@@ -62,6 +68,7 @@ export const About: React.FC<AboutProps> = ({ profile }) => {
               <p className="text-[var(--ink-faint)]">Skills are being updated.</p>
             )}
           </div>
+          </Reveal>
         </div>
       </div>
     </section>

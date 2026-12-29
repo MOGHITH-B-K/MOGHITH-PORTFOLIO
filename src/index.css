@@ -32,6 +32,18 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Anchor jumps land below the sticky header instead of underneath it. */
+section[id] {
+  scroll-margin-top: 76px;
+}
+
+html,
+body {
+  /* Reveal slides start offset by up to 40px; clip keeps that from
+     creating a horizontal scrollbar without breaking the sticky header. */
+  overflow-x: clip;
+}
+
 body {
   background: var(--bg);
   color: var(--ink);
@@ -113,6 +125,53 @@ textarea:focus-visible,
   animation: blink 0.9s steps(1) infinite;
 }
 
+/* Scroll reveals (see components/common/Reveal.tsx). One-shot, per-section
+   directions: left/right slides mirror the two-column layouts, up is the
+   default vertical settle, scale is for panels. */
+.reveal {
+  opacity: 0;
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal[data-direction="left"] { transform: translateX(-40px); }
+.reveal[data-direction="right"] { transform: translateX(40px); }
+.reveal[data-direction="up"] { transform: translateY(30px); }
+.reveal[data-direction="down"] { transform: translateY(-24px); }
+.reveal[data-direction="scale"] { transform: translateY(14px) scale(0.97); }
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Header slides down once on load. */
+@keyframes slideDown {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+.header-enter {
+  animation: slideDown 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Hero plot points pop in with stagger on load. */
+@keyframes plotPop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+.plot-point {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: plotPop 0.5s cubic-bezier(0.16, 1.4, 0.3, 1) both;
+}
+
+/* Project index numerals fill with pine on row hover. */
+.project-row .project-index {
+  transition: color 0.3s ease;
+}
+.project-row:hover .project-index {
+  color: var(--accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -120,8 +179,15 @@ textarea:focus-visible,
   .animate-fade-up,
   .animate-pulse-dot,
   .animate-blink,
-  .typing-cursor::after {
+  .typing-cursor::after,
+  .header-enter,
+  .plot-point {
     animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }
 

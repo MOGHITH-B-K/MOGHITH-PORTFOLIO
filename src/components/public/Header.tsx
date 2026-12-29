@@ -20,7 +20,7 @@ export const Header: React.FC<HeaderProps> = ({ brandName = 'Moghith B K', secti
   const activeOrder = useMemo(() => sanitizeSectionOrder(sectionOrder), [sectionOrder]);
 
   return (
-    <header className="sticky top-0 z-50 bg-[var(--bg)]/90 backdrop-blur-md border-b-2 border-[var(--ink)]">
+    <header className="header-enter sticky top-0 z-50 bg-[var(--bg)]/90 backdrop-blur-md border-b-2 border-[var(--ink)]">
       <div className="max-w-[1080px] mx-auto px-6 h-[68px] flex items-center justify-between">
         <a
           href="#top"

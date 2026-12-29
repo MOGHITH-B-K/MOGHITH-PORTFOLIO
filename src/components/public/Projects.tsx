@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Project } from '../../types/portfolio';
 import { sortByOrder } from '../../utils/order';
 import { sanitizeExternalUrl, sanitizeImageSrc } from '../../utils/url';
+import { Reveal } from '../common/Reveal';
 
 interface ProjectsProps {
   projects: Project[];
@@ -13,6 +14,7 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
   return (
     <section id="projects" className="py-16 sm:py-20 border-b-2 border-[var(--ink)]">
       <div className="max-w-[1080px] mx-auto px-6">
+        <Reveal direction="up">
         <div className="flex items-end justify-between gap-4 flex-wrap mb-12">
           <div>
             <p className="flex items-center gap-2.5 text-[0.95rem] font-semibold text-[var(--accent)] mb-2">
@@ -27,6 +29,7 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
             {sortedProjects.length} {sortedProjects.length === 1 ? 'project' : 'projects'}
           </p>
         </div>
+        </Reveal>
 
         {sortedProjects.length === 0 ? (
           <p className="text-[var(--ink-faint)] border-t-2 border-dashed border-[var(--border-strong)] pt-8">
@@ -41,14 +44,16 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
               const flip = idx % 2 === 1;
 
               return (
+                <Reveal key={p.id} direction={flip ? 'right' : 'left'}>
                 <article
-                  key={p.id}
-                  className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center py-10 border-t-2 border-[var(--border)] first:border-t-0 first:pt-0"
+                  className={`project-row group grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center border-[var(--border)] ${
+                    idx === 0 ? 'pt-0 pb-10' : 'py-10 border-t-2'
+                  }`}
                 >
                   <div className={`flex gap-5 sm:gap-7 lg:col-span-7 ${flip ? 'lg:order-2' : ''}`}>
                     <span
                       aria-hidden="true"
-                      className="font-display font-extrabold text-5xl sm:text-6xl leading-none tabular-nums shrink-0"
+                      className="project-index font-display font-extrabold text-5xl sm:text-6xl leading-none tabular-nums shrink-0"
                       style={{ color: 'transparent', WebkitTextStroke: '2px var(--accent)' }}
                     >
                       {String(idx + 1).padStart(2, '0')}
@@ -99,7 +104,7 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
                         alt={p.title}
                         loading={imgSrc.startsWith('data:') ? 'eager' : 'lazy'}
                         decoding={imgSrc.startsWith('data:') ? 'sync' : 'async'}
-                        className="w-full h-56 sm:h-64 object-cover rounded-2xl border-2 border-[var(--ink)]"
+                        className="w-full h-56 sm:h-64 object-cover rounded-2xl border-2 border-[var(--ink)] transition-transform duration-300 group-hover:scale-[1.02]"
                       />
                     </div>
                   ) : (
@@ -108,6 +113,7 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
                     </div>
                   )}
                 </article>
+                </Reveal>
               );
             })}
           </div>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Reveal } from '../common/Reveal';
 
 interface FooterProps {
   name: string;
@@ -11,6 +12,7 @@ export const Footer: React.FC<FooterProps> = ({ name, isConnected }) => {
 
   return (
     <footer className="bg-[var(--ink)] text-[var(--surface)]">
+      <Reveal direction="scale">
       <div className="max-w-[1080px] mx-auto px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <p className="font-display font-bold text-lg">
           {name || 'Moghith B K'}
@@ -27,6 +29,7 @@ export const Footer: React.FC<FooterProps> = ({ name, isConnected }) => {
           {isConnected ? 'Content synced from Supabase' : 'Showing saved content'}
         </p>
       </div>
+      </Reveal>
     </footer>
   );
 };

@@ -284,6 +284,8 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
                               fill={isActive ? '#b84a1b' : '#1e5b4a'}
                               stroke="#f7f9f5"
                               strokeWidth="2.5"
+                              className="plot-point"
+                              style={{ animationDelay: `${idx * 140}ms` }}
                             />
                             {isActive && (
                               <text

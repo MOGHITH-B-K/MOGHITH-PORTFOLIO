@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAdminAuthService } from './serverAuth.ts';
+import { handleAdminContentRequest } from './serverContent.ts';
 
 dotenv.config();
 
@@ -36,6 +37,8 @@ async function startServer() {
     next();
   });
 
+  // Content payloads can include compressed profile-photo data URLs.
+  app.use('/api/admin/content', express.json({ limit: '8mb' }));
   app.use('/api', express.json({ limit: '100kb' }));
   app.use('/api/admin', (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -97,6 +100,22 @@ async function startServer() {
   app.post('/api/admin/logout', (req, res) => {
     authService.revokeToken(req.headers.authorization);
     res.json({ ok: true });
+  });
+
+  // Admin content read/write (token-verified; writes via Supabase service role)
+  app.all('/api/admin/content', async (req, res) => {
+    const result = await handleAdminContentRequest(
+      { method: req.method, authHeader: req.headers.authorization, body: req.body },
+      {
+        verifyToken: (authHeader) => authService.verifyToken(authHeader),
+        supabaseUrl: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL,
+        supabaseKey:
+          process.env.SUPABASE_SERVICE_ROLE_KEY ||
+          process.env.SUPABASE_ANON_KEY ||
+          process.env.VITE_SUPABASE_ANON_KEY
+      }
+    );
+    res.status(result.status).json(result.body);
   });
 
   // Catch-all for unknown /api routes

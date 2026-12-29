@@ -84,8 +84,12 @@ CREATE TABLE IF NOT EXISTS contacts (
 );
 
 -- ============================================================
--- ENABLE ROW LEVEL SECURITY WITH PUBLIC READ/WRITE POLICIES
--- (Portfolio CMS; tighten later with Supabase Auth if needed)
+-- ENABLE ROW LEVEL SECURITY: PUBLIC READ, ADMIN-API WRITE ONLY
+-- The public site reads with the publishable (anon) key. All writes
+-- happen server-side via /api/admin/content using the service-role
+-- key after admin password login (service_role bypasses RLS).
+-- Existing projects: run supabase-lockdown.sql instead to drop the
+-- old open write policies.
 -- ============================================================
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE experiences ENABLE ROW LEVEL SECURITY;
@@ -94,44 +98,46 @@ ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE certificates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
 
--- Allow public read access
+-- Drop any old open write policies if this script is re-run
+DROP POLICY IF EXISTS "Public profiles write" ON profiles;
+DROP POLICY IF EXISTS "Public experiences write" ON experiences;
+DROP POLICY IF EXISTS "Public educations write" ON educations;
+DROP POLICY IF EXISTS "Public projects write" ON projects;
+DROP POLICY IF EXISTS "Public certificates write" ON certificates;
+DROP POLICY IF EXISTS "Public contacts write" ON contacts;
+
+-- Allow public read access only (writes go through the admin API)
 DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public profiles read') THEN
         CREATE POLICY "Public profiles read" ON profiles FOR SELECT USING (true);
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public profiles write') THEN
-        CREATE POLICY "Public profiles write" ON profiles FOR ALL USING (true) WITH CHECK (true);
-    END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public experiences read') THEN
         CREATE POLICY "Public experiences read" ON experiences FOR SELECT USING (true);
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public experiences write') THEN
-        CREATE POLICY "Public experiences write" ON experiences FOR ALL USING (true) WITH CHECK (true);
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public educations read') THEN
         CREATE POLICY "Public educations read" ON educations FOR SELECT USING (true);
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public educations write') THEN
-        CREATE POLICY "Public educations write" ON educations FOR ALL USING (true) WITH CHECK (true);
-    END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public projects read') THEN
         CREATE POLICY "Public projects read" ON projects FOR SELECT USING (true);
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public projects write') THEN
-        CREATE POLICY "Public projects write" ON projects FOR ALL USING (true) WITH CHECK (true);
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public certificates read') THEN
         CREATE POLICY "Public certificates read" ON certificates FOR SELECT USING (true);
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public certificates write') THEN
-        CREATE POLICY "Public certificates write" ON certificates FOR ALL USING (true) WITH CHECK (true);
-    END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public contacts read') THEN
         CREATE POLICY "Public contacts read" ON contacts FOR SELECT USING (true);
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Public contacts write') THEN
-        CREATE POLICY "Public contacts write" ON contacts FOR ALL USING (true) WITH CHECK (true);
-    END IF;
+END $$;
+
+-- Realtime: publish content changes so open pages update instantly
+DO $$ DECLARE t TEXT; BEGIN
+    FOREACH t IN ARRAY ARRAY['profiles', 'experiences', 'educations', 'projects', 'certificates', 'contacts'] LOOP
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_publication_tables
+            WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = t
+        ) THEN
+            EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE %I', t);
+        END IF;
+    END LOOP;
 END $$;
 
 -- Performance indexes for rapid ordering and pagination

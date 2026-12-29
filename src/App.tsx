@@ -4,7 +4,8 @@ import {
   fetchPortfolioFromSupabase,
   subscribeRealtime,
   getCachedPortfolio,
-  saveCachedPortfolio
+  saveCachedPortfolio,
+  setAdminApiToken
 } from './services/supabase';
 import { Header } from './components/public/Header';
 import { Hero } from './components/public/Hero';
@@ -35,6 +36,11 @@ export const App: React.FC = () => {
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminTokenExpiresAt, setAdminTokenExpiresAt] = useState<number>(0);
   const isAdminAuthenticated = Boolean(adminToken && adminTokenExpiresAt > Date.now());
+
+  // Keep the data service's save-through-API token in sync (memory only).
+  useEffect(() => {
+    setAdminApiToken(adminToken && adminTokenExpiresAt > Date.now() ? adminToken : null);
+  }, [adminToken, adminTokenExpiresAt]);
 
   const isMountedRef = useRef(true);
 

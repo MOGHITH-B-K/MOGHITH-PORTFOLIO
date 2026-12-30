@@ -7,8 +7,11 @@ import {
   Certificate,
   Contact,
   SupabaseConfig
-} from '../types/portfolio';
-import { sortByOrder, sanitizeSectionOrder } from '../utils/order';
+} from '../types/portfolio.ts';
+// Explicit .ts extensions: this module is also imported by the Vercel
+// serverless content API (serverContent.ts), where Node ESM resolution
+// requires them. Vite resolves them the same way in the browser bundle.
+import { sortByOrder, sanitizeSectionOrder } from '../utils/order.ts';
 
 export type SchemaDialect = 'modern' | 'legacy';
 

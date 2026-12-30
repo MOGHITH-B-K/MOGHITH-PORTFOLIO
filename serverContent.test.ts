@@ -13,8 +13,13 @@ interface RecordedCall {
   deletedId?: string;
 }
 
-function createFakeClient(tableRows: Record<string, any[]> = {}, errorTables: string[] = []) {
+function createFakeClient(
+  tableRows: Record<string, any[]> = {},
+  errorTables: string[] = [],
+  failFirstUpsertError: any = null
+) {
   const calls: RecordedCall[] = [];
+  let upsertCount = 0;
   const schemaError = (table: string) => ({
     error: { message: `Could not find the table 'public.${table}' in the schema cache`, code: 'PGRST205' }
   });
@@ -31,6 +36,8 @@ function createFakeClient(tableRows: Record<string, any[]> = {}, errorTables: st
         maybeSingle: async () => (errorTables.includes(table) ? schemaError(table) : { data: rows[0] ?? null, error: null }),
         upsert: async (upsertRows: any[], opts?: any) => {
           calls.push({ table, op: 'upsert', rows: upsertRows, onConflict: opts?.onConflict });
+          upsertCount += 1;
+          if (upsertCount === 1 && failFirstUpsertError) return { error: failFirstUpsertError };
           return errorTables.includes(table) ? schemaError(table) : { error: null };
         },
         delete: () => ({
@@ -146,6 +153,27 @@ test('falls back to legacy singular tables when plural tables are missing (produ
   assert.deepEqual(calls.map((c) => c.table), ['profiles', 'profile']);
   // Legacy dialect strips columns the singular schema does not have.
   assert.equal('effects' in calls[1].rows![0], false);
+});
+
+test('retries with legacy column mapping when a same-name table lacks a modern column', async () => {
+  const { client, calls } = createFakeClient({}, [], {
+    message: "Could not find the 'order_num' column of 'projects' in the schema cache",
+    code: 'PGRST204'
+  });
+  const res = await handleAdminContentRequest(
+    {
+      method: 'POST',
+      authHeader: 'Bearer good',
+      body: { table: 'projects', payload: { id: 'p1', title: 'T', description: 'd', orderNum: 2 } }
+    },
+    { ...allow, clientOverride: client }
+  );
+  assert.equal(res.status, 200);
+  assert.equal(calls.length, 2);
+  const retryRow = calls[1].rows![0];
+  assert.equal(retryRow.desc, 'd');
+  assert.equal('description' in retryRow, false);
+  assert.equal('order_num' in retryRow, false);
 });
 
 test('GET maps remote rows into portfolio data', async () => {

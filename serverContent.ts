@@ -148,16 +148,29 @@ async function upsertRowsOnce(
   sb: any,
   table: PortfolioTableName,
   payloadRows: Array<Record<string, any>>,
-  dialect: SchemaDialect
+  dialect: SchemaDialect,
+  omitColumns?: Set<string>
 ): Promise<{ error: any }> {
   if (payloadRows.length === 0) return { error: null };
   const remote = getRemoteTableName(table, dialect);
-  const rows = payloadRows.map((r) => sanitizeRowForTable(table, r, { dialect }));
+  const rows = payloadRows.map((r) => sanitizeRowForTable(table, r, { dialect, omitColumns }));
   const { error } = await sb.from(remote).upsert(rows, { onConflict: 'id' });
   return { error };
 }
 
-/** Upsert with dialect fallback; records the working dialect in state. */
+function parseMissingColumn(error: any): string | null {
+  const match = String(error?.message || '').match(/Could not find the '([A-Za-z0-9_]+)' column/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Upsert with dialect + missing-column fallback. The production project
+ * mixes dialects (singular table names; projects/certificates keep plural
+ * names but legacy columns), so on a table-not-found OR missing-column
+ * error we first retry with the other dialect's sanitization (which maps
+ * desc/file_url and strips order_num etc.), then strip offending columns
+ * one by one. Records the working dialect in state.
+ */
 async function upsertRows(
   sb: any,
   table: PortfolioTableName,
@@ -165,23 +178,32 @@ async function upsertRows(
   state: DialectState
 ): Promise<string | null> {
   if (payloadRows.length === 0) return null;
-  let { error } = await upsertRowsOnce(sb, table, payloadRows, state.current);
-  if (error && isTableNotFound(error)) {
-    const alternate: SchemaDialect = state.current === 'modern' ? 'legacy' : 'modern';
-    const retry = await upsertRowsOnce(sb, table, payloadRows, alternate);
-    if (!retry.error) {
-      state.current = alternate;
+  let dialect = state.current;
+  let triedAlternate = false;
+  const omit = new Set<string>();
+
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { error } = await upsertRowsOnce(sb, table, payloadRows, dialect, omit);
+    if (!error) {
+      state.current = dialect;
       return null;
     }
-    error = retry.error;
-  }
-  if (error) {
+    const missingColumn = parseMissingColumn(error);
+    if ((isTableNotFound(error) || missingColumn) && !triedAlternate) {
+      dialect = dialect === 'modern' ? 'legacy' : 'modern';
+      triedAlternate = true;
+      continue;
+    }
+    if (missingColumn && !omit.has(missingColumn)) {
+      omit.add(missingColumn);
+      continue;
+    }
     if (isTableNotFound(error)) {
       return `Table '${table}' not found in Supabase (tried plural and singular names). Run schema.sql in the Supabase SQL editor.`;
     }
     return `${table}: ${error.message || 'upsert failed'}`;
   }
-  return null;
+  return `${table}: upsert failed after schema fallbacks`;
 }
 
 async function deleteRow(sb: any, table: PortfolioTableName, id: string, state: DialectState): Promise<string | null> {

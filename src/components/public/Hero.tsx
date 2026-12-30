@@ -283,10 +283,10 @@ export const Hero: React.FC<HeroProps> = ({ profile, experience, projects, certi
                     alt={`Portrait of ${profile.name}`}
                     decoding="async"
                     fetchPriority="high"
-                    className="w-full h-80 sm:h-96 object-cover object-top"
+                    className="w-full aspect-[5/4] object-cover object-[center_20%]"
                   />
                 ) : (
-                  <div className="h-80 sm:h-96 bg-[var(--accent)] flex flex-col items-center justify-center gap-2">
+                  <div className="aspect-[5/4] bg-[var(--accent)] flex flex-col items-center justify-center gap-2">
                     <span className="font-display font-extrabold text-6xl text-[var(--surface)] tracking-tight" aria-hidden="true">
                       {initials}
                     </span>

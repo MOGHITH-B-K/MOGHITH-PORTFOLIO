@@ -108,7 +108,7 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
                         alt={p.title}
                         loading={imgSrc.startsWith('data:') ? 'eager' : 'lazy'}
                         decoding={imgSrc.startsWith('data:') ? 'sync' : 'async'}
-                        className="relative w-full h-56 sm:h-64 object-cover rounded-2xl border-2 border-[var(--ink)] grayscale-[35%] transition-all duration-300 group-hover:scale-[1.02] group-hover:grayscale-0"
+                        className="relative w-full aspect-[16/10] object-cover rounded-2xl border-2 border-[var(--ink)] grayscale-[35%] transition-all duration-300 group-hover:scale-[1.02] group-hover:grayscale-0"
                       />
                     </div>
                   ) : (
@@ -116,7 +116,7 @@ export const Projects: React.FC<ProjectsProps> = ({ projects }) => {
                       <span
                         className="absolute inset-0 translate-x-3 translate-y-3 rounded-2xl border-2 border-[var(--accent)]"
                       />
-                      <div className="relative graph-paper h-56 sm:h-64 rounded-2xl border-2 border-[var(--border-strong)]" />
+                      <div className="relative graph-paper aspect-[16/10] w-full rounded-2xl border-2 border-[var(--border-strong)]" />
                     </div>
                   )}
                 </article>
